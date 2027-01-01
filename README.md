@@ -67,9 +67,9 @@ Optional presets for 64-bit Windows programs are in [`presets/`](presets). Add t
 
 - `windows-x64-executable-complete`: headers, sections, imports, exports, functions, resources, strings and x86-64 instructions, with readable names and explanatory notes.
 - `executable-windows-x64-complet`: the same one in French.
-- `executable-windows-64-bits`: a lighter version of the same subject.
+- `executable-windows-64-bits`: a lighter version of the same subject, in French.
 
-`archeos-suite.archeos.json` is a larger set of rules written while studying one program, as an example.
+`archeos-suite.archeos.json` is a larger set of rules written while studying one program, as an example, in French.
 
 ## Development
 

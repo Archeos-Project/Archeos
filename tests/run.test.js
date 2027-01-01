@@ -502,3 +502,31 @@ test('the names given in a function are shown at their places', async () => {
     [[{ at: 0, name: 'saved' }]]
   );
 });
+
+test('a stop can say why, and known() tells if a value is', async () => {
+  const why = async (action, setup) => {
+    const r = new Run(await layerOf([1], [{ name: 'A', content: '.', action }]), { setup, options });
+    r.step();
+    return [r.halt, cell(r, 'B')];
+  };
+  const big = 'stop "too large; not done // when it is" when A > 9 ; B = 1';
+  assert.deepEqual(await why(big, 'A = 10 ; B = 0'), [
+    { why: 'stop', reason: 'too large; not done // when it is' },
+    0n
+  ]);
+  assert.deepEqual(await why(big, 'A = 9 ; B = 0'), [null, 1n]);
+  assert.equal((await why(big, 'B = 0'))[0].why, 'condition');
+  assert.equal(orders('arrêter "trop grand" quand A')[0].reason, 'trop grand');
+  // A condition that is not known is not met, instead of waiting for an answer
+  for (const word of ['known', 'connu']) {
+    const sure = `stop "no" when ${word}(A + 1) && A > 9 ; B = ${word}(A)`;
+    assert.deepEqual(await why(sure, 'B = 7'), [null, 0n]);
+    assert.deepEqual(await why(sure, 'A = 9'), [null, 1n]);
+    assert.equal((await why(sure, 'A = 10 ; B = 0'))[0].reason, 'no');
+  }
+  // Only a stop has a reason, and a note keeps its quotes
+  assert.notEqual(check('go "a"'), '');
+  assert.notEqual(check('B = "a"'), '');
+  assert.notEqual(check('stop "a" "b"'), '');
+  assert.equal(orders('A = 1 // the "first" one')[0].text, 'A = 1 // the "first" one');
+});

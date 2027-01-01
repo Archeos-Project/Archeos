@@ -2,7 +2,7 @@
 /* Archeos: interface. It calculates nothing: it tells the calculation thread what to show, and draws
  * what it sends back. It therefore stays available during the longest calculations.
  * Its files are in page/. They share their names, in the order of index.html; this one comes last and starts the page. */
-const VERSION = '2.8.2';
+const VERSION = '2.8.3';
 
 (async () => {
   I18n.page(document.body);

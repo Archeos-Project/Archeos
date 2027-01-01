@@ -44,8 +44,10 @@ const ACTION = [
   [tr('go {*.end + n.sle}'), tr('continues at that position; otherwise, the next character follows')],
   [tr('go {n} when Z == 0'), tr('any line can end with a condition: ==, !=, <, >, <=, >=, &&, ||, !')],
   [tr('stop'), tr('the run is over')],
+  [tr('stop "why" when A > 9'), tr('the same, and the panel says why')],
   [tr('nothing'), tr('this character has no effect. Without an action, the run waits for you')],
   ['A = ?', tr('puts an unknown value there, different from all the others')],
+  [tr('known(A)'), tr('1 if the value is known, otherwise 0; known(A) && A > 9 never waits for an answer')],
   [tr('position(A), address({*.end})'), tr('from an address in memory to a position in the file, and back')],
   [
     'A = float8(B * 2 + root(C))',

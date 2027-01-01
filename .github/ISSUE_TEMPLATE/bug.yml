@@ -20,7 +20,7 @@ body:
     attributes:
       label: "Version"
       description: "Shown at the bottom of Settings."
-      placeholder: "2.8.2"
+      placeholder: "2.8.3"
     validations:
       required: true
   - type: dropdown

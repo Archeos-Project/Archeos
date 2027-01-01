@@ -84,6 +84,17 @@ async function run(make, setup) {
   assert.ok(r.step(), JSON.stringify(r.halt, (k, v) => (typeof v === 'bigint' ? String(v) : v)) + ' ' + setup);
   return { r, at: r.at, get: x => r.memory.cell(x).v, mem: (a, n) => r.memory.load(a, n).v };
 }
+// The run must stop on this instruction, say why, and leave the registers as they were
+async function refuses(make, setup, why) {
+  const r = (await make)(setup),
+    registers = () => ['RAX', 'RCX', 'RDX', 'RBX', 'XMM1'].map(x => r.memory.cell(x).v),
+    before = registers(),
+    at = r.at;
+  r.step();
+  assert.equal(r.halt && r.halt.why, 'stop', setup);
+  assert.ok(r.halt.reason.includes(why), `${r.halt.reason} ${setup}`);
+  assert.deepEqual([r.at, ...registers()], [at, ...before], setup);
+}
 function flags(o, want, about) {
   for (const f in want) assert.equal(o.get(f), want[f] === null ? null : BigInt(want[f]), f + ' ' + about);
 }
@@ -266,23 +277,42 @@ test('multiplications and divisions', async () => {
         for (const h of n === 8 ? [0n] : [0n, 1n, b - 1n]) {
           const x = (h << w) | a,
             q = x / b;
+          if (q >> w) {
+            await refuses(div, `RBX = ${b} ; ${half(h)}`, 'large');
+            continue;
+          }
           o = await run(div, `RBX = ${b} ; ${half(h)}`);
-          assert.equal(o.get(acc), q >> w ? null : q, `div ${about} ${h}`);
-          if (!(q >> w)) assert.equal(o.get(hi), x % b, `div ${about} ${h}`);
+          assert.equal(o.get(acc), q, `div ${about} ${h}`);
+          assert.equal(o.get(hi), x % b, `div ${about} ${h}`);
         }
         for (const h of n === 8 ? [cut(sig(a, n) >> 63n, n)] : [0n, cut(-1n, n), 1n]) {
           const x = BigInt.asIntN(n * 16, (h << w) | a),
             y = sig(b, n),
             q = x / y,
             fits = q === sig(q, n);
-          if (n === 8 && !fits) continue;
+          if (!fits) {
+            await refuses(idiv, `RBX = ${b} ; ${half(h)}`, 'large');
+            continue;
+          }
           o = await run(idiv, `RBX = ${b} ; ${half(h)}`);
-          assert.equal(o.get(acc), fits ? cut(q, n) : null, `idiv ${about} ${h}`);
-          if (fits) assert.equal(o.get(hi), cut(x % y, n), `idiv ${about} ${h}`);
+          assert.equal(o.get(acc), cut(q, n), `idiv ${about} ${h}`);
+          assert.equal(o.get(hi), cut(x % y, n), `idiv ${about} ${h}`);
         }
       }
     }
-    if (n === 8) assert.equal((await run(div, 'RDX = 1 ; RAX = 5 ; RBX = 9')).get('RAX'), null);
+    if (n === 8) {
+      // On 128 bits, the result is not calculated, but one that does not fit is known
+      assert.equal((await run(div, 'RDX = 1 ; RAX = 5 ; RBX = 9')).get('RAX'), null);
+      await refuses(div, 'RDX = 9 ; RAX = 5 ; RBX = 9', 'large');
+      for (const b of EDGES(8).filter(b => b))
+        for (const h of EDGES(8))
+          for (const a of EDGES(8)) {
+            const q = sig((h << 64n) | a, 16) / sig(b, 8),
+              set = `RBX = ${b} ; RDX = ${h} ; RAX = ${a}`;
+            if (q === sig(q, 8)) await run(idiv, set);
+            else await refuses(idiv, set, 'large');
+          }
+    }
   }
 });
 
@@ -768,5 +798,87 @@ test('addresses calculated on 32 bits', async () => {
     // The same without the prefix
     o = await run(make([0x48, 0x8d, 0x44, 0x11, 0xf8]), 'RCX = 0x100000000 ; RDX = 0x40');
     assert.equal(o.get('RAX'), 0x100000038n);
+  }
+});
+
+// These five were found by running the same instructions on a real processor
+test('what a processor does in less common cases', async () => {
+  const R8 = 0x1122334455667788n;
+  for (const make of [en, fr]) {
+    // psrlq and psllq count bits, psrldq and pslldq bytes
+    const halves = 'XMM1 = 0x8000000000000100 ; XMM1H = 0x0123456789ABCDEF';
+    let o = await run(make([0x66, 0x0f, 0x73, 0xd1, 4]), halves);
+    assert.deepEqual([o.get('XMM1'), o.get('XMM1H')], [0x0800000000000010n, 0x00123456789abcden]);
+    o = await run(make([0x66, 0x0f, 0x73, 0xf1, 4]), halves);
+    assert.deepEqual([o.get('XMM1'), o.get('XMM1H')], [0x1000n, 0x123456789abcdef0n]);
+    o = await run(make([0x66, 0x0f, 0x73, 0xd1, 64]), halves);
+    assert.deepEqual([o.get('XMM1'), o.get('XMM1H')], [0n, 0n]);
+    o = await run(make([0x66, 0x0f, 0x73, 0xd9, 4]), halves);
+    assert.deepEqual([o.get('XMM1'), o.get('XMM1H')], [0x89abcdef80000000n, 0x01234567n]);
+    // xchg rax, r8 ; xchg eax, r8d ; xchg eax, ecx ; xchg ax, cx ; and the code 90 alone does nothing
+    const two = `RAX = 0xAAAAAAAABBBBBBBB ; R8 = ${R8} ; RCX = ${R8}`;
+    o = await run(make([0x49, 0x90]), two);
+    assert.deepEqual([o.get('RAX'), o.get('R8')], [R8, 0xaaaaaaaabbbbbbbbn]);
+    o = await run(make([0x41, 0x90]), two);
+    assert.deepEqual([o.get('RAX'), o.get('R8')], [0x55667788n, 0xbbbbbbbbn]);
+    o = await run(make([0x91]), two);
+    assert.deepEqual([o.get('RAX'), o.get('RCX')], [0x55667788n, 0xbbbbbbbbn]);
+    o = await run(make([0x66, 0x91]), two);
+    assert.deepEqual([o.get('RAX'), o.get('RCX')], [0xaaaaaaaabbbb7788n, 0x112233445566bbbbn]);
+    for (const nop of [[0x90], [0x48, 0x90]]) assert.equal((await run(make(nop), two)).get('RAX'), 0xaaaaaaaabbbbbbbbn);
+    // xadd [rdi], edi: the address is the one from before
+    o = await run(make([0x0f, 0xc1, 0x3f]), 'RDI = 0x5000 ; [0x5000].4 = 7');
+    assert.deepEqual([o.mem(0x5000n, 4), o.get('RDI')], [0x5007n, 7n]);
+    // shr dl, 33 with REX.W: the count still has 5 bits
+    o = await run(make([0x48, 0xc0, 0xea, 33]), 'RDX = 0xFF');
+    assert.deepEqual([o.get('DL'), o.get('CF')], [0x7fn, 1n]);
+    o = await run(make([0x48, 0xc1, 0xea, 33]), 'RDX = 0x1200000000');
+    assert.equal(o.get('RDX'), 9n);
+    // bsf ecx, edx and bsr ecx, edx: nothing to find, nothing changes, not even the upper half
+    for (const op of [0xbc, 0xbd]) {
+      o = await run(make([0x0f, op, 0xca]), `RCX = ${R8} ; EDX = 0`);
+      assert.deepEqual([o.get('RCX'), o.get('ZF')], [R8, 1n]);
+      o = await run(make([0x0f, op, 0xca]), `RCX = ${R8} ; EDX = 0x10`);
+      assert.deepEqual([o.get('RCX'), o.get('ZF')], [4n, 0n]);
+    }
+  }
+});
+
+test('what a processor refuses stops the run, and the panel says why', async () => {
+  for (const [make, sixteen, lock] of [
+    [en, '16', 'LOCK'],
+    [fr, '16', 'LOCK']
+  ]) {
+    // movaps, movdqa, addps, pshufd, movntdqa: the address must be a multiple of 16; movups and movdqu take any
+    const data = 'RBX = 0x5008 ; XMM1 = 1 ; XMM1H = 2 ; [0x5008] = 3 ; [0x5010] = 4';
+    for (const code of [
+      [0x0f, 0x28, 0x0b],
+      [0x0f, 0x29, 0x0b],
+      [0x66, 0x0f, 0x6f, 0x0b],
+      [0x66, 0x0f, 0x7f, 0x0b],
+      [0x0f, 0x58, 0x0b],
+      [0x66, 0x0f, 0x70, 0x0b, 0],
+      [0x66, 0x0f, 0x38, 0x2a, 0x0b]
+    ]) {
+      await refuses(make(code), data, sixteen);
+      await run(make(code), data.replace('0x5008 ;', '0x5010 ;') + ' ; [0x5018] = 5');
+    }
+    for (const code of [
+      [0x0f, 0x10, 0x0b],
+      [0xf3, 0x0f, 0x6f, 0x0b],
+      [0xf3, 0x0f, 0x58, 0x0b]
+    ])
+      await run(make(code), data);
+    // An address that is not known is not a reason to wait
+    assert.equal((await run(make([0x0f, 0x28, 0x0b]), 'XMM1 = 1')).get('XMM1'), null);
+    // lock on a register, and with an instruction that only reads; then where it is allowed
+    await refuses(make([0xf0, 0x0f, 0xc1, 0xd9]), 'RBX = 1 ; RCX = 2', lock);
+    await refuses(make([0xf0, 0x39, 0x0b]), 'RBX = 0x5000', lock);
+    for (const code of [
+      [0xf0, 0x0f, 0xc1, 0x0b],
+      [0xf0, 0x48, 0xff, 0x03],
+      [0xf0, 0x83, 0x03, 1]
+    ])
+      await run(make(code), 'RBX = 0x5000');
   }
 });

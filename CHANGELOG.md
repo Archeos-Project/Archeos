@@ -1,8 +1,25 @@
 # Changelog
 
-The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow the [roadmap](docs/roadmap.md): the first number changes with a new direction, the second with a new step, and the third with repairs and the small additions that go with them. Projects keep opening in every one.
 
 ## [Unreleased]
+
+## [2.8.3] - 2027-01-01
+
+### Added
+
+- In an action, `stop "too large" when A > 9` stops the run and says why in the panel; `known(A)` is 1 if the value of `A` is known, otherwise 0.
+
+### Fixed
+
+Errors of the complete Windows x64 preset, found by running the same instructions in Archeos and on a real processor. To update an earlier project, use "Compare" in the list of presets, and take the changed rules, pieces and tables together.
+
+- `PSRLQ` and `PSLLQ` by a constant shift by bits: a run shifted eight times too far.
+- `XCHG` with the accumulator (codes `91` to `97`, and `90` with `R8`) is read and run; `XCHG R8, RAX` was shown as `NOP`.
+- `XADD` writes to the right place when the same register gives the address and the value.
+- Shifts of 8-bit values with a useless REX.W count on 5 bits.
+- `BSF` and `BSR` on 32 bits leave the whole register alone when the value is zero.
+- A run of the preset stops, and says why, where a processor refuses to go on: a division whose result is too large, an SSE instruction at an address that is not a multiple of 16, and `LOCK` where it is not allowed. `LDDQU` between two registers, which does not exist, is no longer read.
 
 ## [2.8.2] - 2027-01-01
 
@@ -190,6 +207,7 @@ First public version.
 - Messages are shown in front of dialogs.
 - The source is now in `src/`, and presets in `presets/`.
 
-[Unreleased]: https://github.com/Archeos-Project/Archeos/compare/v2.8.2...HEAD
+[Unreleased]: https://github.com/Archeos-Project/Archeos/compare/v2.8.3...HEAD
+[2.8.3]: https://github.com/Archeos-Project/Archeos/compare/v2.8.2...v2.8.3
 [2.8.2]: https://github.com/Archeos-Project/Archeos/compare/v2.8.1...v2.8.2
 [2.8.1]: https://github.com/Archeos-Project/Archeos/releases/tag/v2.8.1

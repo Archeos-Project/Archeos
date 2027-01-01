@@ -1,6 +1,6 @@
 # Contributing to Archeos
 
-Issues and pull requests are welcome in English or French.
+Issues are welcome in English or French. Code and pull requests are in English, so that everyone can read them.
 
 ## The one rule that never bends
 
@@ -31,8 +31,11 @@ Add a test for each fix or feature. If you touch the engine, `npm run bench -- f
 | `src/page/`, `src/app.js`, `src/style.css` | Interface, one file per part of the window |
 | `src/forms.js` | Simple rules and completion |
 | `src/compare.js` | Comparison of a project's rules with a preset |
-| `src/arrows.js`, `src/memory.js` | Arrows in the margin, memory scratchpad |
-| `src/notes.js` | Comments and bookmarks |
+| `src/memory.js`, `src/run.js` | Memory scratchpad, and the simulated run that uses it |
+| `src/study.js`, `src/align.js` | Counting, repeats and examples; comparison of two files |
+| `src/records.js` | Groups as tables |
+| `src/arrows.js` | Arrows in the margin |
+| `src/notes.js`, `src/locals.js` | Comments and bookmarks, names in a function |
 | `src/storage.js` | Storage of projects in a browser |
 | `src/i18n.js`, `src/locales/` | Languages |
 | `desktop/` | Windows application |
@@ -68,5 +71,6 @@ To add a language:
 
 ## Releasing
 
-1. Update the version in `package.json` and `VERSION` in `src/app.js`, and move the entries of `CHANGELOG.md` under it.
-2. Push a tag such as `v1.0.1`. The release workflow runs the checks, builds the files and prepares a draft release to review and publish.
+1. Choose the number with the [roadmap](docs/roadmap.md): a repair, even with a small addition it needed, only changes the third one.
+2. Update the version in `package.json` and `VERSION` in `src/app.js`, and move the entries of `CHANGELOG.md` under it.
+3. Push a tag such as `v1.0.1`. The release workflow runs the checks, builds the files and prepares a draft release to review and publish.

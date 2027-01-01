@@ -7,6 +7,7 @@
  * (see memory.js), and three more:
  *   go POSITION   continue there, once this symbol is done
  *   stop          the run is over
+ *   stop "WHY"    the same, and says why
  *   nothing       this symbol does nothing
  * Any order can end with "when CONDITION".
  *
@@ -26,6 +27,7 @@
   const SLICE = 12; // milliseconds of work before letting the thread breathe
   const WHEN = /^(when|quand)$/i,
     LEAVE = /^(go|aller)(?![\p{L}\p{N}_])\s*(?![=.\s])/iu,
+    WHY = /^(?:stop|arr[êe]ter)\s+"(\d+)"$/i,
     EACH = /^(?:each|chaque)\s+<?([^\s<>:]+)>?\s*:\s*(.*)$/iu,
     AT = /^(?:at|à)\s+(.+?)\s*:(?:\s+(.*))?$/iu,
     WORDS = [
@@ -37,13 +39,17 @@
    * list and when: tokens, ready to be calculated. Throws a MemoryError if a word is not understood. */
   function orders(source) {
     const out = [];
-    for (const line of source.split('\n')) {
+    for (const whole of source.split('\n')) {
+      // A quoted text can hold anything, even ";" or "when": a number stands for it while the line is cut
+      const quoted = [],
+        line = whole.replace(/"([^"]*)"/g, (_, s) => `"${quoted.push(s) - 1}"`),
+        back = s => s.replace(/"(\d+)"/g, (_, k) => `"${quoted[k]}"`);
       const cut = line.indexOf('//'),
-        note = cut < 0 ? '' : line.slice(cut);
+        note = cut < 0 ? '' : back(line.slice(cut));
       const pieces = (cut < 0 ? line : line.slice(0, cut)).split(';').map(s => s.trim());
       pieces.forEach((piece, i) => {
         if (!piece) return;
-        const order = { kind: 'do', text: piece, list: null, when: null, source: piece },
+        const order = { kind: 'do', text: piece, list: null, when: null, source: back(piece) },
           m = /(?:^|\s)(when|quand)(?![\p{L}\p{N}_=.])/iu.exec(piece);
         if (m) {
           order.when = B.tokens(piece.slice(m.index + m[0].length));
@@ -53,8 +59,13 @@
           if (!order.text) throw new B.MemoryError(tr('Write what to do before “{0}”.', m[1]));
         }
         const word = WORDS.find(w => w[0].test(order.text)),
-          go = LEAVE.exec(order.text);
-        if (word) order.kind = word[1];
+          go = LEAVE.exec(order.text),
+          why = WHY.exec(order.text);
+        order.text = back(order.text);
+        if (why) {
+          order.kind = 'stop';
+          order.reason = quoted[why[1]].trim();
+        } else if (word) order.kind = word[1];
         else if (go) {
           order.kind = 'go';
           order.list = B.tokens(order.text.slice(go[0].length));
@@ -248,7 +259,7 @@
         answers = choice ? [...choice] : null;
       let to,
         place = '',
-        over = false;
+        over = null;
       this.halt = null;
       memory.log = log;
       memory.seen = seen;
@@ -269,7 +280,7 @@
           for (const o of effect || x.orders) {
             if (o.when && !this.truth(o.when, o.source, answers)) continue;
             if (o.kind === 'stop') {
-              over = true;
+              over = o.reason ? { why: 'stop', reason: o.reason } : { why: 'stop' };
               break;
             }
             if (o.kind === 'go') {
@@ -299,7 +310,7 @@
       if (this.past.length > this.most * 1.25) this.past = this.past.slice(-this.most);
       this.count++;
       this.at = over ? from : to;
-      if (over) this.halt = { why: 'stop' };
+      if (over) this.halt = over;
       return true;
     }
 

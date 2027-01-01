@@ -288,7 +288,7 @@ function haltHtml(h) {
   const name = `<b>${esc(h.name || '')}</b>`;
   switch (h.why) {
     case 'stop':
-      return say(tr('The run is over.'));
+      return say(h.reason ? tr('The run stops here: {0}', esc(h.reason)) : tr('The run is over.'));
     case 'missing':
       return say(tr('{0} has no action: Archeos does not know what it does.', name), rule, skip);
     case 'wrong':

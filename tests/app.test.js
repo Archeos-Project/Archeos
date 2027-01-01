@@ -52,11 +52,15 @@ test('the complete preset is the same in both languages', () => {
   const [fr, en] = ['executable-windows-x64-complet', 'windows-x64-executable-complete'].map(f =>
     JSON.parse(read(`presets/${f}.archeos.json`))
   );
+  // The reason a stop gives is a sentence: only its place counts
+  const told = (r, k) => (k === 'action' ? (r[k] || '').replace(/"[^"]*"/g, '""') : r[k]);
   const rules = p =>
     p.layers
       .flatMap(l => l.rules)
       .map(r => ({
-        ...Object.fromEntries(['content', 'before', 'after', 'condition', 'place', 'action'].map(k => [k, bare(r[k])])),
+        ...Object.fromEntries(
+          ['content', 'before', 'after', 'condition', 'place', 'action'].map(k => [k, bare(told(r, k))])
+        ),
         noted: !!r.note,
         inside: !!r.inside,
         calculations: (r.output.match(/\{[^{}]*\}/g) || []).map(bare),

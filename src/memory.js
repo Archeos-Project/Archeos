@@ -495,6 +495,11 @@
         this.at += 2;
         x = this.convert(this.expr(0), !way[1]);
         this.need(')');
+      } else if (/^(?:known|connu)$/i.test(t) && this.list[this.at + 1] === '(') {
+        // Says if the value is known: an action can then check it only when it can be checked
+        this.at += 2;
+        x = num(this.expr(0).v === null ? 0n : 1n);
+        this.need(')');
       } else if (this.next('(')) {
         x = this.expr(0);
         this.need(')');

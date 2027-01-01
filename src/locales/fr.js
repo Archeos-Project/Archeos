@@ -35,6 +35,7 @@
       part: 'morceau',
       load: 'charger',
       address: 'adresse',
+      known: 'connu',
       each: 'chaque',
       at: 'à',
       Top: 'Sommet'
@@ -308,6 +309,12 @@
       'Skip it': 'Passer',
       'Go to the next symbol without doing anything': 'Aller au symbole suivant sans rien faire',
       'The run is over.': "L'exécution est finie.",
+      'The run stops here: {0}': "L'exécution s'arrête ici : {0}",
+      'stop "why" when A > 9': 'arrêter "pourquoi" quand A > 9',
+      'the same, and the panel says why': 'pareil, et le panneau dit pourquoi',
+      'known(A)': 'connu(A)',
+      '1 if the value is known, otherwise 0; known(A) && A > 9 never waits for an answer':
+        "1 si la valeur est connue, sinon 0 ; connu(A) && A > 9 n'attend jamais de réponse",
       '{0} has no action: Archeos does not know what it does.':
         "{0} n'a pas d'action : Archeos ne sait pas ce qu'il fait.",
       'The action of {0} cannot be done.': "L'action de {0} est impossible.",

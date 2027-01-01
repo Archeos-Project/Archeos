@@ -508,6 +508,8 @@
         true
       );
     if (orders) {
+      // Nor in the reason given by "stop"
+      if (/^[^"]*"(?:[^"]*"[^"]*")*[^"]*$/.test(head.slice(head.lastIndexOf('\n') + 1))) return null;
       // The words of an action: an order where one can start, then the condition it may depend on
       if (!(m = /(?:^|[\n;])\s*(\p{L}+)$/u.exec(head)) && !(m = /[^\s;]\s+(\p{L}+)$/u.exec(head))) return null;
       const first = /(?:^|[\n;])\s*\p{L}+$/u.test(head),
