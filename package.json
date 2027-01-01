@@ -1,7 +1,7 @@
 {
   "name": "archeos",
   "productName": "Archeos",
-  "version": "2.8.1",
+  "version": "2.8.2",
   "description": "Read unknown files by hand, one layer at a time: reverse engineering, scripts and codes, with no built-in rules.",
   "private": true,
   "license": "MIT",

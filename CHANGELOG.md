@@ -4,6 +4,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [2.8.2] - 2027-01-01
+
+### Fixed
+
+Three reading errors of the complete Windows x64 preset, found by comparing it with Microsoft's `dumpbin`. A project made earlier keeps its own rules: the "Compare" button of the preset list shows what changed; take the changed rules, pieces and tables together.
+
+- An address calculated on 32 bits (prefix `67`) is shown with 32-bit registers: `LEA EAX, [EDX+ECX*1]`. A run now calculates such an address and cuts it to 32 bits, instead of stopping. `JECXZ` is no longer shown as `JRCXZ`.
+- `CMOV`, `CMPXCHG` and `XADD` on 64 bits are no longer shown with 16-bit registers when a useless `66` comes first. `UMONITOR` shows a 64-bit register.
+- Reading no longer stops for a while after a jump table that is not aligned, that leads far away, or that leads to two parts of the program.
+
 ## [2.8.1] - 2027-01-01
 
 ### Changed
@@ -180,5 +190,6 @@ First public version.
 - Messages are shown in front of dialogs.
 - The source is now in `src/`, and presets in `presets/`.
 
-[Unreleased]: https://github.com/Archeos-Project/Archeos/compare/v2.8.1...HEAD
+[Unreleased]: https://github.com/Archeos-Project/Archeos/compare/v2.8.2...HEAD
+[2.8.2]: https://github.com/Archeos-Project/Archeos/compare/v2.8.1...v2.8.2
 [2.8.1]: https://github.com/Archeos-Project/Archeos/releases/tag/v2.8.1

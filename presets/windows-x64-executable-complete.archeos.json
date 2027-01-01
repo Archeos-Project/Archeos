@@ -4203,13 +4203,13 @@
         },
         {
           "name": "JUMP_TABLE",
-          "content": "entry:(([^00] . | 00 [^00]) page:(. [00-0F])) ([^00] . =page | 00 [^00] =page){2,600}",
+          "content": "entry:(([^00] . | 00 [^00]) page:(. [00-0F])) ((([^00] . | 00 [^00]) 00 00){0,3} ([^00] . =page | 00 [^00] =page)){2,600}",
           "before": "",
           "beforeNot": false,
           "after": "",
           "afterNot": false,
           "output": "JUMP TABLE, {(*.end - *.pos) / 4} addresses",
-          "condition": "entry.le - (#GAP) - *.pos > -0x20000 && entry.le - (#GAP) - *.pos < 0x20000 && *.pos % 4 == 0",
+          "condition": "entry.le - (#GAP) - *.pos > -0x20000 && entry.le - (#GAP) - *.pos < 0x20000 && (*.pos % 4 == 0 || *.end - *.pos >= 20)",
           "breakAfter": true,
           "pageAfter": false,
           "off": false,
@@ -4220,6 +4220,27 @@
           "place": "",
           "placeName": "",
           "note": "Addresses stored inside the code. The program picks its destination from them using a number: it is often a \"switch\".",
+          "tags": ["Jumps"]
+        },
+        {
+          "name": "JUMP_TABLE_far",
+          "content": "entry:(([^00] . | 00 [^00]) page:(. [00-0F])) ([^00] . =page | 00 [^00] =page){7,600}",
+          "before": "",
+          "beforeNot": false,
+          "after": "",
+          "afterNot": false,
+          "output": "JUMP TABLE, {(*.end - *.pos) / 4} addresses",
+          "condition": "entry.le < 0x2000000 && page.le != 0 && (entry.le & 0xFFFF) != 0x1F0F",
+          "breakAfter": true,
+          "pageAfter": false,
+          "off": false,
+          "group": false,
+          "inside": "Code",
+          "each": false,
+          "form": null,
+          "place": "",
+          "placeName": "",
+          "note": "The same, when it leads far away, to code that is rarely used: it is only recognised from 8 addresses, and a series of NOP (0F 1F 40 00) is not one.",
           "tags": ["Jumps"]
         },
         {
@@ -4288,7 +4309,7 @@
         },
         {
           "name": "LEA_address",
-          "content": "opcode:([40-4F] 8D | 8D) #MEMORY_OPERAND",
+          "content": "address_prefix:(67?) opcode:([40-4F] 8D | 8D) #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -4418,7 +4439,7 @@
         },
         {
           "name": "MOV_load",
-          "content": "opcode:([40-4F] [8A 8B] | [8A 8B]) #MEMORY_OPERAND",
+          "content": "address_prefix:(67?) opcode:([40-4F] [8A 8B] | [8A 8B]) #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -4461,7 +4482,7 @@
         },
         {
           "name": "MOV_store",
-          "content": "opcode:([40-4F] [84-89] | [84-89]) #MEMORY_OPERAND",
+          "content": "address_prefix:(67?) opcode:([40-4F] [84-89] | [84-89]) #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -4633,7 +4654,7 @@
         },
         {
           "name": "MOV_constant_memory",
-          "content": "opcode:([40-4F] [C6 C7] | [C6 C7]) #MEMORY_OPERAND constant:(.{1 + 3 * (opcode.be & 1)})",
+          "content": "address_prefix:(67?) opcode:([40-4F] [C6 C7] | [C6 C7]) #MEMORY_OPERAND constant:(.{1 + 3 * (opcode.be & 1)})",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -4654,7 +4675,7 @@
         },
         {
           "name": "CALCULATION_constant_memory",
-          "content": "opcode:([40-4F] [80 81 83] | [80 81 83]) #MEMORY_OPERAND constant:(.{1 + 3 * ((opcode.be & 0xFF) == 0x81)})",
+          "content": "address_prefix:(67?) opcode:([40-4F] [80 81 83] | [80 81 83]) #MEMORY_OPERAND constant:(.{1 + 3 * ((opcode.be & 0xFF) == 0x81)})",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -4696,7 +4717,7 @@
         },
         {
           "name": "CALCULATION_load",
-          "content": "opcode:([40-4F] [02 03 0A 0B 12 13 1A 1B 22 23 2A 2B 32 33 3A 3B] | [02 03 0A 0B 12 13 1A 1B 22 23 2A 2B 32 33 3A 3B]) #MEMORY_OPERAND",
+          "content": "address_prefix:(67?) opcode:([40-4F] [02 03 0A 0B 12 13 1A 1B 22 23 2A 2B 32 33 3A 3B] | [02 03 0A 0B 12 13 1A 1B 22 23 2A 2B 32 33 3A 3B]) #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -4717,7 +4738,7 @@
         },
         {
           "name": "SSE_store",
-          "content": "#OPCODE_0F code:([11 13 17 29 2B]) #MEMORY_OPERAND",
+          "content": "address_prefix:(67?) #OPCODE_0F code:([11 13 17 29 2B]) #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -4738,7 +4759,7 @@
         },
         {
           "name": "SSE_load",
-          "content": "#OPCODE_0F code:([10 14 15 28 2E 2F 51-5F 12 16]) #MEMORY_OPERAND",
+          "content": "address_prefix:(67?) #OPCODE_0F code:([10 14 15 28 2E 2F 51-5F 12 16]) #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -4804,7 +4825,7 @@
         },
         {
           "name": "SSE_prefix_load",
-          "content": "prefix:([66 F2 F3]) #OPCODE_0F code:([10 14 15 28 2E 2F 51-6D 6F 74-76 7C 7D D0-D5 D8-E6 E8-FE 12 16]) #MEMORY_OPERAND",
+          "content": "address_prefix:(67? prefix:([66 F2 F3]) 67?) #OPCODE_0F code:([10 14 15 28 2E 2F 51-6D 6F 74-76 7C 7D D0-D5 D8-E6 E8-FE 12 16]) #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -4825,7 +4846,7 @@
         },
         {
           "name": "CALL_memory",
-          "content": "opcode:([40-4F] FF | FF) #MEMORY_OPERAND",
+          "content": "address_prefix:(67?) opcode:([40-4F] FF | FF) #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -4847,7 +4868,7 @@
         },
         {
           "name": "MOVSXD_memory",
-          "content": "opcode:([40-4F] 63 | 63) #MEMORY_OPERAND",
+          "content": "address_prefix:(67?) opcode:([40-4F] 63 | 63) #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -4911,7 +4932,7 @@
         },
         {
           "name": "TEST_constant_memory",
-          "content": "opcode:([40-4F] [F6 F7] | [F6 F7]) #MEMORY_OPERAND constant:(.{1 + 3 * (opcode.be & 1)})",
+          "content": "address_prefix:(67?) opcode:([40-4F] [F6 F7] | [F6 F7]) #MEMORY_OPERAND constant:(.{1 + 3 * (opcode.be & 1)})",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -4953,7 +4974,7 @@
         },
         {
           "name": "EXTENSION_8_bit_memory",
-          "content": "#OPCODE_0F code:([B6 BE]) #MEMORY_OPERAND",
+          "content": "address_prefix:(67?) #OPCODE_0F code:([B6 BE]) #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -4996,7 +5017,7 @@
         },
         {
           "name": "SSE_prefix_store",
-          "content": "prefix:([66 F2 F3]) #OPCODE_0F code:([11 13 17 29 2B 7F D6 E7]) #MEMORY_OPERAND",
+          "content": "address_prefix:(67? prefix:([66 F2 F3]) 67?) #OPCODE_0F code:([11 13 17 29 2B 7F D6 E7]) #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -5060,7 +5081,7 @@
         },
         {
           "name": "EXTENSION_16_bit_memory",
-          "content": "#OPCODE_0F code:([B7 BF]) #MEMORY_OPERAND",
+          "content": "address_prefix:(67?) #OPCODE_0F code:([B7 BF]) #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -5185,7 +5206,7 @@
         },
         {
           "name": "CALCULATION_store",
-          "content": "opcode:([40-4F] [00 01 08 09 10 11 18 19 20 21 28 29 30 31 38 39] | [00 01 08 09 10 11 18 19 20 21 28 29 30 31 38 39]) #MEMORY_OPERAND",
+          "content": "address_prefix:(67?) opcode:([40-4F] [00 01 08 09 10 11 18 19 20 21 28 29 30 31 38 39] | [00 01 08 09 10 11 18 19 20 21 28 29 30 31 38 39]) #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -5227,7 +5248,7 @@
         },
         {
           "name": "MOV_16_bit_store",
-          "content": "66 opcode:([40-47] [85 87 89] | [85 87 89]) #MEMORY_OPERAND",
+          "content": "address_prefix:(67? 66 67?) opcode:([40-47] [85 87 89] | [85 87 89]) #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -5311,7 +5332,7 @@
         },
         {
           "name": "DEC_memory",
-          "content": "opcode:([40-4F] [FE FF] | [FE FF]) #MEMORY_OPERAND",
+          "content": "address_prefix:(67?) opcode:([40-4F] [FE FF] | [FE FF]) #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -5353,7 +5374,7 @@
         },
         {
           "name": "BIT_memory",
-          "content": "#OPCODE_0F code:([A3 AB B3 BB B1 C1]) #MEMORY_OPERAND",
+          "content": "address_prefix:(67?) #OPCODE_0F code:([A3 AB B3 BB B1 C1]) #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -5374,7 +5395,7 @@
         },
         {
           "name": "INC_memory",
-          "content": "opcode:([40-4F] [FE FF] | [FE FF]) #MEMORY_OPERAND",
+          "content": "address_prefix:(67?) opcode:([40-4F] [FE FF] | [FE FF]) #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -5500,7 +5521,7 @@
         },
         {
           "name": "MOV_16_bit_constant_memory",
-          "content": "66 opcode:([40-47] C7 | C7) #MEMORY_OPERAND constant:(..)",
+          "content": "address_prefix:(67? 66 67?) opcode:([40-47] C7 | C7) #MEMORY_OPERAND constant:(..)",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -5564,7 +5585,7 @@
         },
         {
           "name": "CALCULATION_16_bit_constant_memory",
-          "content": "66 opcode:([40-47] [81 83] | [81 83]) #MEMORY_OPERAND constant:(.{1 + ((opcode.be & 0xFF) == 0x81)})",
+          "content": "address_prefix:(67? 66 67?) opcode:([40-47] [81 83] | [81 83]) #MEMORY_OPERAND constant:(.{1 + ((opcode.be & 0xFF) == 0x81)})",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -5690,7 +5711,7 @@
         },
         {
           "name": "CMOV_memory",
-          "content": "#OPCODE_0F code:([40-4F]) #MEMORY_OPERAND",
+          "content": "address_prefix:(67?) #OPCODE_0F code:([40-4F]) #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -5837,7 +5858,7 @@
         },
         {
           "name": "JUMP_memory",
-          "content": "opcode:([40-4F] FF | FF) #MEMORY_OPERAND",
+          "content": "address_prefix:(67?) opcode:([40-4F] FF | FF) #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -5902,7 +5923,7 @@
         },
         {
           "name": "MOVQ_load",
-          "content": "F3 #OPCODE_0F 7E #MEMORY_OPERAND",
+          "content": "address_prefix:(67? F3 67?) #OPCODE_0F 7E #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -5944,7 +5965,7 @@
         },
         {
           "name": "SET_memory",
-          "content": "#OPCODE_0F code:([90-9F]) #MEMORY_OPERAND",
+          "content": "address_prefix:(67?) #OPCODE_0F code:([90-9F]) #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -6028,7 +6049,7 @@
         },
         {
           "name": "BITS_memory",
-          "content": "#OPCODE_0F code:([AF BC BD]) #MEMORY_OPERAND",
+          "content": "address_prefix:(67?) #OPCODE_0F code:([AF BC BD]) #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -6070,7 +6091,7 @@
         },
         {
           "name": "CALCULATION_16_bit_load",
-          "content": "66 opcode:([40-47] [03 0B 13 1B 23 2B 33 3B] | [03 0B 13 1B 23 2B 33 3B]) #MEMORY_OPERAND",
+          "content": "address_prefix:(67? 66 67?) opcode:([40-47] [03 0B 13 1B 23 2B 33 3B] | [03 0B 13 1B 23 2B 33 3B]) #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -6091,7 +6112,7 @@
         },
         {
           "name": "MOVD_XMM_memory",
-          "content": "66 #OPCODE_0F 6E #MEMORY_OPERAND",
+          "content": "address_prefix:(67? 66 67?) #OPCODE_0F 6E #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -6218,7 +6239,7 @@
         },
         {
           "name": "MOVD_memory_XMM",
-          "content": "66 #OPCODE_0F 7E #MEMORY_OPERAND",
+          "content": "address_prefix:(67? 66 67?) #OPCODE_0F 7E #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -6239,7 +6260,7 @@
         },
         {
           "name": "ONE_OPERAND_memory",
-          "content": "opcode:([40-4F] [F6 F7] | [F6 F7]) #MEMORY_OPERAND",
+          "content": "address_prefix:(67?) opcode:([40-4F] [F6 F7] | [F6 F7]) #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -6303,7 +6324,7 @@
         },
         {
           "name": "CALCULATION_16_bit_store",
-          "content": "66 opcode:([40-47] [01 09 11 19 21 29 31 39] | [01 09 11 19 21 29 31 39]) #MEMORY_OPERAND",
+          "content": "address_prefix:(67? 66 67?) opcode:([40-47] [01 09 11 19 21 29 31 39] | [01 09 11 19 21 29 31 39]) #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -6324,7 +6345,7 @@
         },
         {
           "name": "SSE_from_memory",
-          "content": "prefix:([F2 F3]) #OPCODE_0F code:(2A) #MEMORY_OPERAND",
+          "content": "address_prefix:(67? prefix:([F2 F3]) 67?) #OPCODE_0F code:(2A) #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -6345,7 +6366,7 @@
         },
         {
           "name": "SSE_0F38_memory",
-          "content": "66 #OPCODE_0F 38 code:([00 01 02 04 08 09 0A 0B 10 14 15 17 1C 1D 1E 20 21 22 23 24 25 28 29 2B 30 31 32 33 34 35 37 38 39 3A 3B 3C 3D 3E 3F 40 DB DC DD DE DF]) #MEMORY_OPERAND",
+          "content": "address_prefix:(67? 66 67?) #OPCODE_0F 38 code:([00 01 02 04 08 09 0A 0B 10 14 15 17 1C 1D 1E 20 21 22 23 24 25 28 29 2B 30 31 32 33 34 35 37 38 39 3A 3B 3C 3D 3E 3F 40 DB DC DD DE DF]) #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -6448,7 +6469,7 @@
         },
         {
           "name": "IMUL3_memory",
-          "content": "opcode:([40-4F] [69 6B] | [69 6B]) #MEMORY_OPERAND constant:(.{1 + 3 * ((opcode.be & 0xFF) == 0x69)})",
+          "content": "address_prefix:(67?) opcode:([40-4F] [69 6B] | [69 6B]) #MEMORY_OPERAND constant:(.{1 + 3 * ((opcode.be & 0xFF) == 0x69)})",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -6469,7 +6490,7 @@
         },
         {
           "name": "PINSRW_memory",
-          "content": "66 #OPCODE_0F C4 #MEMORY_OPERAND constant:(.)",
+          "content": "address_prefix:(67? 66 67?) #OPCODE_0F C4 #MEMORY_OPERAND constant:(.)",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -6489,7 +6510,7 @@
         },
         {
           "name": "PUSH_memory",
-          "content": "opcode:([40-4F] FF | FF) #MEMORY_OPERAND",
+          "content": "address_prefix:(67?) opcode:([40-4F] FF | FF) #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -6510,7 +6531,7 @@
         },
         {
           "name": "SSE_prefix_constant_memory",
-          "content": "prefix:([66 F2 F3]) #OPCODE_0F code:([70 C2 C6]) #MEMORY_OPERAND constant:(.)",
+          "content": "address_prefix:(67? prefix:([66 F2 F3]) 67?) #OPCODE_0F code:([70 C2 C6]) #MEMORY_OPERAND constant:(.)",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -6614,7 +6635,7 @@
         },
         {
           "name": "SSE_constant_memory",
-          "content": "#OPCODE_0F code:([C2 C6]) #MEMORY_OPERAND constant:(.)",
+          "content": "address_prefix:(67?) #OPCODE_0F code:([C2 C6]) #MEMORY_OPERAND constant:(.)",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -6635,7 +6656,7 @@
         },
         {
           "name": "SSE_to_memory",
-          "content": "prefix:([F2 F3]) #OPCODE_0F code:([2C 2D]) #MEMORY_OPERAND",
+          "content": "address_prefix:(67? prefix:([F2 F3]) 67?) #OPCODE_0F code:([2C 2D]) #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -6678,7 +6699,7 @@
         },
         {
           "name": "ATOMIC_8_bit",
-          "content": "#OPCODE_0F code:([B0 C0]) #MEMORY_OPERAND",
+          "content": "address_prefix:(67?) #OPCODE_0F code:([B0 C0]) #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -6699,7 +6720,7 @@
         },
         {
           "name": "BIT_constant_memory",
-          "content": "#OPCODE_0F BA #MEMORY_OPERAND constant:(.)",
+          "content": "address_prefix:(67?) #OPCODE_0F BA #MEMORY_OPERAND constant:(.)",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -6720,7 +6741,7 @@
         },
         {
           "name": "BIT_16_bit_constant_memory",
-          "content": "66 opcode:([40-47]? 0F) BA #MEMORY_OPERAND constant:(.)",
+          "content": "address_prefix:(67? 66 67?) opcode:([40-47]? 0F) BA #MEMORY_OPERAND constant:(.)",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -6762,7 +6783,7 @@
         },
         {
           "name": "CMOV_16_bit_register",
-          "content": "66 #OPCODE_0F code:([40-4F]) modrm:([C0-FF])",
+          "content": "66 opcode:([40-47] 0F | 0F) code:([40-4F]) modrm:([C0-FF])",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -6783,7 +6804,7 @@
         },
         {
           "name": "INC_DEC_16_bit_memory",
-          "content": "66 opcode:([40-47] FF | FF) #MEMORY_OPERAND",
+          "content": "address_prefix:(67? 66 67?) opcode:([40-47] FF | FF) #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -6804,7 +6825,7 @@
         },
         {
           "name": "SHIFT_constant_memory",
-          "content": "opcode:([40-4F] [C0 C1] | [C0 C1]) #MEMORY_OPERAND constant:(.)",
+          "content": "address_prefix:(67?) opcode:([40-4F] [C0 C1] | [C0 C1]) #MEMORY_OPERAND constant:(.)",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -6867,7 +6888,7 @@
         },
         {
           "name": "ATOMIC_16_bit_LOCK",
-          "content": "66 F0 #OPCODE_0F code:([B1 C1]) #MEMORY_OPERAND",
+          "content": "address_prefix:(67? 66 F0 67?) opcode:([40-47] 0F | 0F) code:([B1 C1]) #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -6910,7 +6931,7 @@
         },
         {
           "name": "SHIFT_by_1_memory",
-          "content": "opcode:([40-4F] [D0 D1] | [D0 D1]) #MEMORY_OPERAND",
+          "content": "address_prefix:(67?) opcode:([40-4F] [D0 D1] | [D0 D1]) #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -6952,7 +6973,7 @@
         },
         {
           "name": "COUNT_BITS_memory",
-          "content": "F3 #OPCODE_0F code:([B8 BC BD]) #MEMORY_OPERAND",
+          "content": "address_prefix:(67? F3 67?) #OPCODE_0F code:([B8 BC BD]) #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -7015,7 +7036,7 @@
         },
         {
           "name": "SHIFT_by_CL_memory",
-          "content": "opcode:([40-4F] [D2 D3] | [D2 D3]) #MEMORY_OPERAND",
+          "content": "address_prefix:(67?) opcode:([40-4F] [D2 D3] | [D2 D3]) #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -7036,7 +7057,7 @@
         },
         {
           "name": "SSE_0F3A_memory",
-          "content": "66 #OPCODE_0F 3A code:([08 09 0A 0B 0C 0D 0E 0F 21 40 41 44 DF]) #MEMORY_OPERAND constant:(.)",
+          "content": "address_prefix:(67? 66 67?) #OPCODE_0F 3A code:([08 09 0A 0B 0C 0D 0E 0F 21 40 41 44 DF]) #MEMORY_OPERAND constant:(.)",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -7121,7 +7142,7 @@
         },
         {
           "name": "CMOV_16_bit_memory",
-          "content": "66 #OPCODE_0F code:([40-4F]) #MEMORY_OPERAND",
+          "content": "address_prefix:(67? 66 67?) opcode:([40-47] 0F | 0F) code:([40-4F]) #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -7142,7 +7163,7 @@
         },
         {
           "name": "TEST_16_bit_memory",
-          "content": "66 opcode:([40-47] F7 | F7) #MEMORY_OPERAND constant:(..)",
+          "content": "address_prefix:(67? 66 67?) opcode:([40-47] F7 | F7) #MEMORY_OPERAND constant:(..)",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -7248,7 +7269,7 @@
         },
         {
           "name": "DOUBLE_SHIFT_memory",
-          "content": "#OPCODE_0F code:([A4 AC]) #MEMORY_OPERAND constant:(.)",
+          "content": "address_prefix:(67?) #OPCODE_0F code:([A4 AC]) #MEMORY_OPERAND constant:(.)",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -7269,7 +7290,7 @@
         },
         {
           "name": "MOV_16_bit_load",
-          "content": "66 opcode:([40-47] 8B | 8B) #MEMORY_OPERAND",
+          "content": "address_prefix:(67? 66 67?) opcode:([40-47] 8B | 8B) #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -7311,7 +7332,7 @@
         },
         {
           "name": "ATOMIC_16_bit",
-          "content": "66 #OPCODE_0F code:([B1 C1]) #MEMORY_OPERAND",
+          "content": "address_prefix:(67? 66 67?) opcode:([40-47] 0F | 0F) code:([B1 C1]) #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -7438,13 +7459,13 @@
         },
         {
           "name": "LOOP",
-          "content": "opcode:([E0-E3]) displacement:(.)",
+          "content": "address_prefix:(67?) opcode:([E0-E3]) displacement:(.)",
           "before": "",
           "beforeNot": false,
           "after": "",
           "afterNot": false,
-          "output": "{Loops[opcode]} {*.end + displacement.sle :if}",
-          "action": "RCX -= 1 when {opcode != 0xE3} ; go {*.end + displacement.sle :if} when {LoopTests[opcode]}",
+          "output": "{Loops[opcode + 0x100 * #SHORT_ADDRESS]} {*.end + displacement.sle :if}",
+          "action": "{LoopCounters[#SHORT_ADDRESS]} -= 1 when {opcode != 0xE3} ; go {*.end + displacement.sle :if} when {LoopTests[opcode + 0x100 * #SHORT_ADDRESS]}",
           "condition": "",
           "breakAfter": true,
           "pageAfter": false,
@@ -7502,7 +7523,7 @@
         },
         {
           "name": "CMPXCHG16B",
-          "content": "#OPCODE_0F C7 #MEMORY_OPERAND",
+          "content": "address_prefix:(67?) #OPCODE_0F C7 #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -7564,7 +7585,7 @@
         },
         {
           "name": "SHIFT_16_bit_memory",
-          "content": "66 opcode:([40-47] C1 | C1) #MEMORY_OPERAND constant:(.)",
+          "content": "address_prefix:(67? 66 67?) opcode:([40-47] C1 | C1) #MEMORY_OPERAND constant:(.)",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -7585,7 +7606,7 @@
         },
         {
           "name": "SHIFT_16_bit_memory_by_1",
-          "content": "66 opcode:([40-47] D1 | D1) #MEMORY_OPERAND",
+          "content": "address_prefix:(67? 66 67?) opcode:([40-47] D1 | D1) #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -7606,7 +7627,7 @@
         },
         {
           "name": "ONE_OPERAND_16_bit_memory",
-          "content": "66 opcode:([40-47] F7 | F7) #MEMORY_OPERAND",
+          "content": "address_prefix:(67? 66 67?) opcode:([40-47] F7 | F7) #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -7627,7 +7648,7 @@
         },
         {
           "name": "CALCULATION_16_bit_LOCK",
-          "content": "66 F0 opcode:([40-47] [01 09 11 19 21 29 31 39] | [01 09 11 19 21 29 31 39]) #MEMORY_OPERAND",
+          "content": "address_prefix:(67? 66 F0 67?) opcode:([40-47] [01 09 11 19 21 29 31 39] | [01 09 11 19 21 29 31 39]) #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -7648,7 +7669,7 @@
         },
         {
           "name": "CALCULATION_16_bit_constant_LOCK",
-          "content": "66 F0 opcode:([40-47] [81 83] | [81 83]) #MEMORY_OPERAND constant:(.{1 + ((opcode.be & 0xFF) == 0x81)})",
+          "content": "address_prefix:(67? 66 F0 67?) opcode:([40-47] [81 83] | [81 83]) #MEMORY_OPERAND constant:(.{1 + ((opcode.be & 0xFF) == 0x81)})",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -7669,7 +7690,7 @@
         },
         {
           "name": "POP_memory",
-          "content": "opcode:([40-4F] 8F | 8F) #MEMORY_OPERAND",
+          "content": "address_prefix:(67?) opcode:([40-4F] 8F | 8F) #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -7753,7 +7774,7 @@
         },
         {
           "name": "MOV_segment",
-          "content": "opcode:([40-4F] 8C | 8C) #MEMORY_OPERAND",
+          "content": "address_prefix:(67?) opcode:([40-4F] 8C | 8C) #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -7817,7 +7838,7 @@
           "content": "66",
           "before": "",
           "beforeNot": false,
-          "after": "[48-4F] [^0F] | [2E 3E 64 65]",
+          "after": "[48-4F] [^0F] | [48-4F] 0F [40-4F A3-A5 AB-AD AF-B1 B3 B6 B7 BA-BF C0 C1 C8-CF] | [2E 3E 64 65]",
           "afterNot": false,
           "output": "DATA16 ",
           "condition": "",
@@ -7834,7 +7855,7 @@
         },
         {
           "name": "FPU_memory",
-          "content": "opcode:([40-4F] [D8-DF] | [D8-DF]) #MEMORY_OPERAND",
+          "content": "address_prefix:(67?) opcode:([40-4F] [D8-DF] | [D8-DF]) #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -7934,7 +7955,7 @@
         },
         {
           "name": "PREFETCH",
-          "content": "#OPCODE_0F code:([0D 18]) #MEMORY_OPERAND",
+          "content": "address_prefix:(67?) #OPCODE_0F code:([0D 18]) #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -7955,7 +7976,7 @@
         },
         {
           "name": "PROCESSOR_STATE",
-          "content": "#OPCODE_0F AE #MEMORY_OPERAND",
+          "content": "address_prefix:(67?) #OPCODE_0F AE #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -8016,7 +8037,7 @@
         },
         {
           "name": "MMX_memory",
-          "content": "#OPCODE_0F code:([60-6B 74-76 D1-D5 D8-E5 E8-EF F1-F6 F8-FE]) #MEMORY_OPERAND",
+          "content": "address_prefix:(67?) #OPCODE_0F code:([60-6B 74-76 D1-D5 D8-E5 E8-EF F1-F6 F8-FE]) #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -8056,7 +8077,7 @@
         },
         {
           "name": "MMX_MOVQ_memory",
-          "content": "#OPCODE_0F 6F #MEMORY_OPERAND",
+          "content": "address_prefix:(67?) #OPCODE_0F 6F #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -8076,7 +8097,7 @@
         },
         {
           "name": "MMX_MOVQ_store",
-          "content": "#OPCODE_0F 7F #MEMORY_OPERAND",
+          "content": "address_prefix:(67?) #OPCODE_0F 7F #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -8136,7 +8157,7 @@
         },
         {
           "name": "MMX_from_memory",
-          "content": "#OPCODE_0F 6E #MEMORY_OPERAND",
+          "content": "address_prefix:(67?) #OPCODE_0F 6E #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -8176,7 +8197,7 @@
         },
         {
           "name": "MMX_to_memory",
-          "content": "#OPCODE_0F 7E #MEMORY_OPERAND",
+          "content": "address_prefix:(67?) #OPCODE_0F 7E #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -8196,7 +8217,7 @@
         },
         {
           "name": "MMX_MOVNTQ",
-          "content": "#OPCODE_0F E7 #MEMORY_OPERAND",
+          "content": "address_prefix:(67?) #OPCODE_0F E7 #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -8256,7 +8277,7 @@
         },
         {
           "name": "PSHUFW_memory",
-          "content": "#OPCODE_0F 70 #MEMORY_OPERAND constant:(.)",
+          "content": "address_prefix:(67?) #OPCODE_0F 70 #MEMORY_OPERAND constant:(.)",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -8316,7 +8337,7 @@
         },
         {
           "name": "MMX_PINSRW_memory",
-          "content": "#OPCODE_0F C4 #MEMORY_OPERAND constant:(.)",
+          "content": "address_prefix:(67?) #OPCODE_0F C4 #MEMORY_OPERAND constant:(.)",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -8416,7 +8437,7 @@
         },
         {
           "name": "ADDSUBPS_memory",
-          "content": "F2 #OPCODE_0F D0 #MEMORY_OPERAND",
+          "content": "address_prefix:(67? F2 67?) #OPCODE_0F D0 #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -8457,7 +8478,7 @@
         },
         {
           "name": "BITS_16_bit_memory",
-          "content": "66 opcode:([40-47] 0F | 0F) code:([AF BC BD]) #MEMORY_OPERAND",
+          "content": "address_prefix:(67? 66 67?) opcode:([40-47] 0F | 0F) code:([AF BC BD]) #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -8499,7 +8520,7 @@
         },
         {
           "name": "BIT_16_bit_memory",
-          "content": "66 opcode:([40-47] 0F | 0F) code:([A3 AB B3 BB]) #MEMORY_OPERAND",
+          "content": "address_prefix:(67? 66 67?) opcode:([40-47] 0F | 0F) code:([A3 AB B3 BB]) #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -8601,7 +8622,7 @@
         },
         {
           "name": "SSE_0F38_b_memory",
-          "content": "66 #OPCODE_0F 38 code:([03 05-07 41]) #MEMORY_OPERAND",
+          "content": "address_prefix:(67? 66 67?) #OPCODE_0F 38 code:([03 05-07 41]) #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -8621,7 +8642,7 @@
         },
         {
           "name": "MOVNTDQA",
-          "content": "66 #OPCODE_0F 38 2A #MEMORY_OPERAND",
+          "content": "address_prefix:(67? 66 67?) #OPCODE_0F 38 2A #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -8662,7 +8683,7 @@
         },
         {
           "name": "SHA_memory",
-          "content": "#OPCODE_0F 38 code:([C8-CA CC CD]) #MEMORY_OPERAND",
+          "content": "address_prefix:(67?) #OPCODE_0F 38 code:([C8-CA CC CD]) #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -8702,7 +8723,7 @@
         },
         {
           "name": "SHA256RNDS2_memory",
-          "content": "#OPCODE_0F 38 CB #MEMORY_OPERAND",
+          "content": "address_prefix:(67?) #OPCODE_0F 38 CB #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -8742,7 +8763,7 @@
         },
         {
           "name": "MMX_0F38_memory",
-          "content": "#OPCODE_0F 38 code:([00-0B 1C-1E]) #MEMORY_OPERAND",
+          "content": "address_prefix:(67?) #OPCODE_0F 38 code:([00-0B 1C-1E]) #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -8762,7 +8783,7 @@
         },
         {
           "name": "MOVBE_load",
-          "content": "#OPCODE_0F 38 F0 #MEMORY_OPERAND",
+          "content": "address_prefix:(67?) #OPCODE_0F 38 F0 #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -8782,7 +8803,7 @@
         },
         {
           "name": "MOVBE_store",
-          "content": "#OPCODE_0F 38 F1 #MEMORY_OPERAND",
+          "content": "address_prefix:(67?) #OPCODE_0F 38 F1 #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -8802,7 +8823,7 @@
         },
         {
           "name": "MOVBE_16_bit_load",
-          "content": "66 opcode:([40-47] 0F | 0F) 38 F0 #MEMORY_OPERAND",
+          "content": "address_prefix:(67? 66 67?) opcode:([40-47] 0F | 0F) 38 F0 #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -8822,7 +8843,7 @@
         },
         {
           "name": "MOVBE_16_bit_store",
-          "content": "66 opcode:([40-47] 0F | 0F) 38 F1 #MEMORY_OPERAND",
+          "content": "address_prefix:(67? 66 67?) opcode:([40-47] 0F | 0F) 38 F1 #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -8862,7 +8883,7 @@
         },
         {
           "name": "CRC32_8_bit_memory",
-          "content": "F2 #OPCODE_0F 38 F0 #MEMORY_OPERAND",
+          "content": "address_prefix:(67? F2 67?) #OPCODE_0F 38 F0 #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -8902,7 +8923,7 @@
         },
         {
           "name": "CRC32_memory",
-          "content": "F2 #OPCODE_0F 38 F1 #MEMORY_OPERAND",
+          "content": "address_prefix:(67? F2 67?) #OPCODE_0F 38 F1 #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -8942,7 +8963,7 @@
         },
         {
           "name": "CRC32_16_bit_memory",
-          "content": "(66 F2 | F2 66) opcode:([40-47] 0F | 0F) 38 F1 #MEMORY_OPERAND",
+          "content": "address_prefix:(67? (66 F2 | F2 66) 67?) opcode:([40-47] 0F | 0F) 38 F1 #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -8982,7 +9003,7 @@
         },
         {
           "name": "ADCX_memory",
-          "content": "66 #OPCODE_0F 38 F6 #MEMORY_OPERAND",
+          "content": "address_prefix:(67? 66 67?) #OPCODE_0F 38 F6 #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -9022,7 +9043,7 @@
         },
         {
           "name": "ADOX_memory",
-          "content": "F3 #OPCODE_0F 38 F6 #MEMORY_OPERAND",
+          "content": "address_prefix:(67? F3 67?) #OPCODE_0F 38 F6 #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -9062,7 +9083,7 @@
         },
         {
           "name": "EXTRACTION_memory",
-          "content": "66 #OPCODE_0F 3A code:([14 15 17]) #MEMORY_OPERAND constant:(.)",
+          "content": "address_prefix:(67? 66 67?) #OPCODE_0F 3A code:([14 15 17]) #MEMORY_OPERAND constant:(.)",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -9102,7 +9123,7 @@
         },
         {
           "name": "PEXTR_memory",
-          "content": "66 #OPCODE_0F 3A 16 #MEMORY_OPERAND constant:(.)",
+          "content": "address_prefix:(67? 66 67?) #OPCODE_0F 3A 16 #MEMORY_OPERAND constant:(.)",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -9142,7 +9163,7 @@
         },
         {
           "name": "PINSRB_memory",
-          "content": "66 #OPCODE_0F 3A 20 #MEMORY_OPERAND constant:(.)",
+          "content": "address_prefix:(67? 66 67?) #OPCODE_0F 3A 20 #MEMORY_OPERAND constant:(.)",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -9182,7 +9203,7 @@
         },
         {
           "name": "PINSR_memory",
-          "content": "66 #OPCODE_0F 3A 22 #MEMORY_OPERAND constant:(.)",
+          "content": "address_prefix:(67? 66 67?) #OPCODE_0F 3A 22 #MEMORY_OPERAND constant:(.)",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -9222,7 +9243,7 @@
         },
         {
           "name": "SSE_0F3A_b_memory",
-          "content": "66 #OPCODE_0F 3A code:([42 60-63]) #MEMORY_OPERAND constant:(.)",
+          "content": "address_prefix:(67? 66 67?) #OPCODE_0F 3A code:([42 60-63]) #MEMORY_OPERAND constant:(.)",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -9262,7 +9283,7 @@
         },
         {
           "name": "SHA1RNDS4_memory",
-          "content": "#OPCODE_0F 3A CC #MEMORY_OPERAND constant:(.)",
+          "content": "address_prefix:(67?) #OPCODE_0F 3A CC #MEMORY_OPERAND constant:(.)",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -9302,7 +9323,7 @@
         },
         {
           "name": "MMX_PALIGNR_memory",
-          "content": "#OPCODE_0F 3A 0F #MEMORY_OPERAND constant:(.)",
+          "content": "address_prefix:(67?) #OPCODE_0F 3A 0F #MEMORY_OPERAND constant:(.)",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -9342,7 +9363,7 @@
         },
         {
           "name": "AVX_vector_memory",
-          "content": "avx_prefix:((C4 %xxx00001 %xxxxxx00 | C5 %xxxxxx00) [10 28 51-53 5A 5B]\n| (C4 %xxx00001 %xxxxx000 | C5 %xxxxx000) [2E 2F]\n| (C4 %xxx00001 %xxxxxx01 | C5 %xxxxxx01) [10 28 51 5B 6F]\n| (C4 %xxx00001 %xxxxx001 | C5 %xxxxx001) 6E\n| (C4 %xxx00001 %xxxxxx10 | C5 %xxxxxx10) [12 16 5B 6F E6]\n| (C4 %xxx00001 %xxxxx010 | C5 %xxxxx010) 7E\n| (C4 %xxx00001 %xxxxxx11 | C5 %xxxxxx11) [12 F0]\n| (C4 %xxx00010 %0xxxxx00 | C4 %xxx00010 %0xxxxx11) B0\n| C4 %xxx00010 %xxxxxx01 [0E 0F 13 17 18 1C-1E 20-25 2A 30-35 58 59 78 79]\n| C4 %xxx00010 %xxxxx101 [19 1A 5A]\n| C4 %xxx00010 %xxxxx001 [41 DB]\n| (C4 %xxx00010 %0xxxxx01 | C4 %xxx00010 %0xxxxx10) [B0 B1])\n#MEMORY_OPERAND",
+          "content": "address_prefix:(67?) avx_prefix:((C4 %xxx00001 %xxxxxx00 | C5 %xxxxxx00) [10 28 51-53 5A 5B]\n| (C4 %xxx00001 %xxxxx000 | C5 %xxxxx000) [2E 2F]\n| (C4 %xxx00001 %xxxxxx01 | C5 %xxxxxx01) [10 28 51 5B 6F]\n| (C4 %xxx00001 %xxxxx001 | C5 %xxxxx001) 6E\n| (C4 %xxx00001 %xxxxxx10 | C5 %xxxxxx10) [12 16 5B 6F E6]\n| (C4 %xxx00001 %xxxxx010 | C5 %xxxxx010) 7E\n| (C4 %xxx00001 %xxxxxx11 | C5 %xxxxxx11) [12 F0]\n| (C4 %xxx00010 %0xxxxx00 | C4 %xxx00010 %0xxxxx11) B0\n| C4 %xxx00010 %xxxxxx01 [0E 0F 13 17 18 1C-1E 20-25 2A 30-35 58 59 78 79]\n| C4 %xxx00010 %xxxxx101 [19 1A 5A]\n| C4 %xxx00010 %xxxxx001 [41 DB]\n| (C4 %xxx00010 %0xxxxx01 | C4 %xxx00010 %0xxxxx10) [B0 B1])\n#MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -9362,7 +9383,7 @@
         },
         {
           "name": "AVX_memory_vector",
-          "content": "avx_prefix:((C4 %xxx00001 %xxxxxx00 | C5 %xxxxxx00) [11 29 2B]\n| (C4 %xxx00001 %xxxxx000 | C5 %xxxxx000) [13 17]\n| (C4 %xxx00001 %xxxxxx01 | C5 %xxxxxx01) [11 29 2B 7F E7]\n| (C4 %xxx00001 %xxxxx001 | C5 %xxxxx001) [13 17 7E D6]\n| (C4 %xxx00001 %xxxxxx10 | C5 %xxxxxx10) 7F)\n#MEMORY_OPERAND",
+          "content": "address_prefix:(67?) avx_prefix:((C4 %xxx00001 %xxxxxx00 | C5 %xxxxxx00) [11 29 2B]\n| (C4 %xxx00001 %xxxxx000 | C5 %xxxxx000) [13 17]\n| (C4 %xxx00001 %xxxxxx01 | C5 %xxxxxx01) [11 29 2B 7F E7]\n| (C4 %xxx00001 %xxxxx001 | C5 %xxxxx001) [13 17 7E D6]\n| (C4 %xxx00001 %xxxxxx10 | C5 %xxxxxx10) 7F)\n#MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -9402,7 +9423,7 @@
         },
         {
           "name": "AVX_vector_vector_memory",
-          "content": "avx_prefix:((C4 %xxx00001 %xxxxx000 | C5 %xxxxx000 | C4 %xxx00001 %xxxxx001 | C5 %xxxxx001) [12 16]\n| (C4 %xxx00001 %xxxxxx00 | C5 %xxxxxx00) [14 15 54-59 5C-5F]\n| (C4 %xxx00001 %xxxxxx01 | C5 %xxxxxx01) [14 15 54-59 5C-6D 74-76 7C 7D D0-D5 D8-E5 E8-EF F1-F6 F8-FE]\n| (C4 %xxx00001 %xxxxxx11 | C5 %xxxxxx11) [7C 7D D0]\n| C4 %xxx00010 %0xxxxx00 [50 51 D2 D3]\n| C4 %xxx00010 %xxxxxx01 [00-0D 28 29 2B-2D 37-40 45-47 8C 96-98 9A 9C 9E A6-A8 AA AC AE B6-B8 BA BC BE DC-DF]\n| C4 %xxx00010 %xxxxx101 [16 36]\n| C4 %xxx00010 %0xxxxx01 [50-53 CF D2 D3]\n| C4 %xxx00010 %1xxxxx01 [B4 B5]\n| C4 %xxx00010 %0xxxxx10 [50 51 D2 D3 DA]\n| C4 %xxx00010 %0xxxxx11 [50 51 DA])\n#MEMORY_OPERAND",
+          "content": "address_prefix:(67?) avx_prefix:((C4 %xxx00001 %xxxxx000 | C5 %xxxxx000 | C4 %xxx00001 %xxxxx001 | C5 %xxxxx001) [12 16]\n| (C4 %xxx00001 %xxxxxx00 | C5 %xxxxxx00) [14 15 54-59 5C-5F]\n| (C4 %xxx00001 %xxxxxx01 | C5 %xxxxxx01) [14 15 54-59 5C-6D 74-76 7C 7D D0-D5 D8-E5 E8-EF F1-F6 F8-FE]\n| (C4 %xxx00001 %xxxxxx11 | C5 %xxxxxx11) [7C 7D D0]\n| C4 %xxx00010 %0xxxxx00 [50 51 D2 D3]\n| C4 %xxx00010 %xxxxxx01 [00-0D 28 29 2B-2D 37-40 45-47 8C 96-98 9A 9C 9E A6-A8 AA AC AE B6-B8 BA BC BE DC-DF]\n| C4 %xxx00010 %xxxxx101 [16 36]\n| C4 %xxx00010 %0xxxxx01 [50-53 CF D2 D3]\n| C4 %xxx00010 %1xxxxx01 [B4 B5]\n| C4 %xxx00010 %0xxxxx10 [50 51 D2 D3 DA]\n| C4 %xxx00010 %0xxxxx11 [50 51 DA])\n#MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -9482,7 +9503,7 @@
         },
         {
           "name": "AVX512_vector_memory",
-          "content": "avx512_prefix:(62 %xxxx0001 %0xxxx100 %xxxxxxxx [51 5B 78 79]\n| (62 %xxxx0001 %0xxxx101 %xxxxxxxx | 62 %xxxx0001 %0xxxx110 %xxxxxxxx) 5B\n| 62 %xxxx0001 %1xxxx101 %xxxxxxxx [51 78-7B]\n| 62 %xxxx0001 %1xxxx110 %xxxxxxxx [7A E6]\n| 62 %xxxx0001 %0xxxx111 %xxxxxxxx 7A\n| 62 %xxxx0010 %0xxxx101 %xxxxxxxx 1E\n| 62 %xxxx0010 %xxxxx101 %xxxxxxxx [42 44 4C 4E 55 C4]\n| 62 %xxxx0010 %xxxxx101 %x10xxxxx [C8 CA CC]\n| 62 %xxxx0010 %1xxxx101 %xxxxxxxx 1F\n| (62 %xxxx0101 %0xxxx100 %xxxxxxxx | 62 %xxxx0101 %1xxxx101 %xxxxxxxx) [6C 6D]\n| 62 %xxxx0101 %0xxxx101 %xxxxxxxx [68-6B]\n| (62 %xxxx0001 %0xxxx100 %xxx0xxxx | 62 %xxxx0001 %1xxxx101 %xxx0xxxx) [10 28]\n| (62 %xxxx0001 %xxxxx101 %xxx0xxxx | 62 %xxxx0001 %xxxxx110 %xxx0xxxx | 62 %xxxx0001 %xxxxx111 %xxx0xxxx | 62 %xxxx0101 %xxxxx110 %xxx0xxxx | 62 %xxxx0101 %xxxxx111 %xxx0xxxx) 6F\n| 62 %xxxx0001 %0xxxx110 %xxx0xxxx [12 16]\n| (62 %xxxx0001 %1xxxx111 %x010xxxx | 62 %xxxx0001 %1xxxx111 %x100xxxx) 12\n| 62 %xxxx0010 %0xxxx101 %xxx0xxxx [1C 1D 2A]\n| 62 %xxxx0010 %xxxxx101 %xxx0xxxx [54 62])\n#MEMORY_OPERAND",
+          "content": "address_prefix:(67?) avx512_prefix:(62 %xxxx0001 %0xxxx100 %xxxxxxxx [51 5B 78 79]\n| (62 %xxxx0001 %0xxxx101 %xxxxxxxx | 62 %xxxx0001 %0xxxx110 %xxxxxxxx) 5B\n| 62 %xxxx0001 %1xxxx101 %xxxxxxxx [51 78-7B]\n| 62 %xxxx0001 %1xxxx110 %xxxxxxxx [7A E6]\n| 62 %xxxx0001 %0xxxx111 %xxxxxxxx 7A\n| 62 %xxxx0010 %0xxxx101 %xxxxxxxx 1E\n| 62 %xxxx0010 %xxxxx101 %xxxxxxxx [42 44 4C 4E 55 C4]\n| 62 %xxxx0010 %xxxxx101 %x10xxxxx [C8 CA CC]\n| 62 %xxxx0010 %1xxxx101 %xxxxxxxx 1F\n| (62 %xxxx0101 %0xxxx100 %xxxxxxxx | 62 %xxxx0101 %1xxxx101 %xxxxxxxx) [6C 6D]\n| 62 %xxxx0101 %0xxxx101 %xxxxxxxx [68-6B]\n| (62 %xxxx0001 %0xxxx100 %xxx0xxxx | 62 %xxxx0001 %1xxxx101 %xxx0xxxx) [10 28]\n| (62 %xxxx0001 %xxxxx101 %xxx0xxxx | 62 %xxxx0001 %xxxxx110 %xxx0xxxx | 62 %xxxx0001 %xxxxx111 %xxx0xxxx | 62 %xxxx0101 %xxxxx110 %xxx0xxxx | 62 %xxxx0101 %xxxxx111 %xxx0xxxx) 6F\n| 62 %xxxx0001 %0xxxx110 %xxx0xxxx [12 16]\n| (62 %xxxx0001 %1xxxx111 %x010xxxx | 62 %xxxx0001 %1xxxx111 %x100xxxx) 12\n| 62 %xxxx0010 %0xxxx101 %xxx0xxxx [1C 1D 2A]\n| 62 %xxxx0010 %xxxxx101 %xxx0xxxx [54 62])\n#MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -9502,7 +9523,7 @@
         },
         {
           "name": "AVX512_memory_vector",
-          "content": "avx512_prefix:((62 %xxxx0001 %0xxxx100 %xxx0xxxx | 62 %xxxx0001 %1xxxx101 %xxx0xxxx) [11 29 2B]\n| (62 %xxxx0001 %xxxxx101 %xxx0xxxx | 62 %xxxx0001 %xxxxx110 %xxx0xxxx | 62 %xxxx0001 %xxxxx111 %xxx0xxxx) 7F\n| 62 %xxxx0001 %0xxxx101 %xxx0xxxx E7\n| 62 %xxxx0010 %xxxxx101 %xxx0xxxx 63)\n#MEMORY_OPERAND",
+          "content": "address_prefix:(67?) avx512_prefix:((62 %xxxx0001 %0xxxx100 %xxx0xxxx | 62 %xxxx0001 %1xxxx101 %xxx0xxxx) [11 29 2B]\n| (62 %xxxx0001 %xxxxx101 %xxx0xxxx | 62 %xxxx0001 %xxxxx110 %xxx0xxxx | 62 %xxxx0001 %xxxxx111 %xxx0xxxx) 7F\n| 62 %xxxx0001 %0xxxx101 %xxx0xxxx E7\n| 62 %xxxx0010 %xxxxx101 %xxx0xxxx 63)\n#MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -9542,7 +9563,7 @@
         },
         {
           "name": "AVX512_vector_vector_memory",
-          "content": "avx512_prefix:(62 %xxxx0001 %0xxxx100 %xxxxxxxx [14 15 54-59 5C-5F]\n| 62 %xxxx0001 %0xxxx101 %xxxxxxxx [62 6A FA FE]\n| 62 %xxxx0001 %xxxxx101 %xxxxxxxx [DB DF EB EF]\n| 62 %xxxx0001 %1xxxx101 %xxxxxxxx [14 15 54-59 5C-5F 6C 6D D4 F4 FB]\n| 62 %xxxx0010 %0xxxx100 %xxxxxxxx [50-52 D2 D3]\n| 62 %xxxx0010 %0xxxx101 %xxxxxxxx [0C 50-53 67 D2 D3]\n| 62 %xxxx0010 %xxxxx101 %xxxxxxxx [14 15 2C 39 3B 3D 3F 40 45-47 64 65 71 73 76 77 7E 7F 96-98 9A 9C 9E A6-A8 AA AC AE B6-B8 BA BC BE]\n| (62 %xxxx0010 %xxxxx101 %x01xxxxx | 62 %xxxx0010 %xxxxx101 %x10xxxxx) [16 36]\n| 62 %xxxx0010 %1xxxx101 %xxxxxxxx [0D 28 83 B4 B5]\n| 62 %xxxx0010 %0xxxx110 %xxxxxxxx [50-52 D2 D3 DA]\n| 62 %xxxx0010 %0xxxx111 %xxxxxxxx [50 51 72 DA]\n| (62 %xxxx0110 %0xxxx110 %xxxxxxxx | 62 %xxxx0110 %0xxxx111 %xxxxxxxx) [56 D6]\n| 62 %xxxx0001 %xxxxx101 %xxx0xxxx [60 61 63 67-69 D5 D8-DA DC-DE E0 E3-E5 E8-EA EE F5 F6 F8 F9 FC FD]\n| 62 %xxxx0001 %0xxxx101 %xxx0xxxx [6B EC ED]\n| 62 %xxxx0010 %xxxxx101 %xxx0xxxx [00 04 0B 38 3A 3C 3E 66 75 7D 8D DC-DF]\n| 62 %xxxx0010 %0xxxx101 %xxx0xxxx [2B CF]\n| 62 %xxxx0010 %1xxxx101 %xxx0xxxx [10-12 70 72])\n#MEMORY_OPERAND",
+          "content": "address_prefix:(67?) avx512_prefix:(62 %xxxx0001 %0xxxx100 %xxxxxxxx [14 15 54-59 5C-5F]\n| 62 %xxxx0001 %0xxxx101 %xxxxxxxx [62 6A FA FE]\n| 62 %xxxx0001 %xxxxx101 %xxxxxxxx [DB DF EB EF]\n| 62 %xxxx0001 %1xxxx101 %xxxxxxxx [14 15 54-59 5C-5F 6C 6D D4 F4 FB]\n| 62 %xxxx0010 %0xxxx100 %xxxxxxxx [50-52 D2 D3]\n| 62 %xxxx0010 %0xxxx101 %xxxxxxxx [0C 50-53 67 D2 D3]\n| 62 %xxxx0010 %xxxxx101 %xxxxxxxx [14 15 2C 39 3B 3D 3F 40 45-47 64 65 71 73 76 77 7E 7F 96-98 9A 9C 9E A6-A8 AA AC AE B6-B8 BA BC BE]\n| (62 %xxxx0010 %xxxxx101 %x01xxxxx | 62 %xxxx0010 %xxxxx101 %x10xxxxx) [16 36]\n| 62 %xxxx0010 %1xxxx101 %xxxxxxxx [0D 28 83 B4 B5]\n| 62 %xxxx0010 %0xxxx110 %xxxxxxxx [50-52 D2 D3 DA]\n| 62 %xxxx0010 %0xxxx111 %xxxxxxxx [50 51 72 DA]\n| (62 %xxxx0110 %0xxxx110 %xxxxxxxx | 62 %xxxx0110 %0xxxx111 %xxxxxxxx) [56 D6]\n| 62 %xxxx0001 %xxxxx101 %xxx0xxxx [60 61 63 67-69 D5 D8-DA DC-DE E0 E3-E5 E8-EA EE F5 F6 F8 F9 FC FD]\n| 62 %xxxx0001 %0xxxx101 %xxx0xxxx [6B EC ED]\n| 62 %xxxx0010 %xxxxx101 %xxx0xxxx [00 04 0B 38 3A 3C 3E 66 75 7D 8D DC-DF]\n| 62 %xxxx0010 %0xxxx101 %xxx0xxxx [2B CF]\n| 62 %xxxx0010 %1xxxx101 %xxx0xxxx [10-12 70 72])\n#MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -9562,7 +9583,7 @@
         },
         {
           "name": "AVX_vector_vector_memory_constant",
-          "content": "avx_prefix:((C4 %xxx00001 %xxxxxx00 | C5 %xxxxxx00 | C4 %xxx00001 %xxxxxx01 | C5 %xxxxxx01) [C2 C6]\n| (C4 %xxx00001 %xxxxx001 | C5 %xxxxx001) C4\n| C4 %xxx00011 %xxxxxx01 [02 0C-0F 40 42 44]\n| C4 %xxx00011 %xxxxx101 [06 18 38 46]\n| C4 %xxx00011 %xxxxx001 [0A 0B 20-22 41]\n| C4 %xxx00011 %1xxxxx01 [CE CF])\n#MEMORY_OPERAND constant:(.)",
+          "content": "address_prefix:(67?) avx_prefix:((C4 %xxx00001 %xxxxxx00 | C5 %xxxxxx00 | C4 %xxx00001 %xxxxxx01 | C5 %xxxxxx01) [C2 C6]\n| (C4 %xxx00001 %xxxxx001 | C5 %xxxxx001) C4\n| C4 %xxx00011 %xxxxxx01 [02 0C-0F 40 42 44]\n| C4 %xxx00011 %xxxxx101 [06 18 38 46]\n| C4 %xxx00011 %xxxxx001 [0A 0B 20-22 41]\n| C4 %xxx00011 %1xxxxx01 [CE CF])\n#MEMORY_OPERAND constant:(.)",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -9662,7 +9683,7 @@
         },
         {
           "name": "AVX512_vector_memory_2",
-          "content": "avx512_prefix:(62 %xxxx0001 %xxxxx101 %x000xxxx 6E\n| 62 %xxxx0010 %0xxxx101 %xxx0xxxx [18 58]\n| 62 %xxxx0010 %xxxxx101 %xxx0xxxx [88 89])\n#MEMORY_OPERAND",
+          "content": "address_prefix:(67?) avx512_prefix:(62 %xxxx0001 %xxxxx101 %x000xxxx 6E\n| 62 %xxxx0010 %0xxxx101 %xxx0xxxx [18 58]\n| 62 %xxxx0010 %xxxxx101 %xxx0xxxx [88 89])\n#MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -9762,7 +9783,7 @@
         },
         {
           "name": "AVX_vector_memory_2",
-          "content": "avx_prefix:((C4 %xxx00001 %xxxxxx01 | C5 %xxxxxx01) [2E 2F 5A E6]\n| (C4 %xxx00001 %xxxxxx10 | C5 %xxxxxx10) 10\n| (C4 %xxx00001 %xxxxxx11 | C5 %xxxxxx11) [10 E6]\n| C4 %xxx00010 %0xxxxx10 72)\n#MEMORY_OPERAND",
+          "content": "address_prefix:(67?) avx_prefix:((C4 %xxx00001 %xxxxxx01 | C5 %xxxxxx01) [2E 2F 5A E6]\n| (C4 %xxx00001 %xxxxxx10 | C5 %xxxxxx10) 10\n| (C4 %xxx00001 %xxxxxx11 | C5 %xxxxxx11) [10 E6]\n| C4 %xxx00010 %0xxxxx10 72)\n#MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -9782,7 +9803,7 @@
         },
         {
           "name": "AVX_memory_vector_constant",
-          "content": "avx_prefix:(C4 %xxx00011 %xxxxx001 [14 15 17]\n| C4 %xxx00011 %xxxxx101 [19 39]\n| C4 %xxx00011 %xxxxxx01 1D)\n#MEMORY_OPERAND constant:(.)",
+          "content": "address_prefix:(67?) avx_prefix:(C4 %xxx00011 %xxxxx001 [14 15 17]\n| C4 %xxx00011 %xxxxx101 [19 39]\n| C4 %xxx00011 %xxxxxx01 1D)\n#MEMORY_OPERAND constant:(.)",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -9902,7 +9923,7 @@
         },
         {
           "name": "AVX_memory_vector_2",
-          "content": "avx_prefix:((C4 %xxx00001 %xxxxxx10 | C5 %xxxxxx10 | C4 %xxx00001 %xxxxxx11 | C5 %xxxxxx11) 11)\n#MEMORY_OPERAND",
+          "content": "address_prefix:(67?) avx_prefix:((C4 %xxx00001 %xxxxxx10 | C5 %xxxxxx10 | C4 %xxx00001 %xxxxxx11 | C5 %xxxxxx11) 11)\n#MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -9922,7 +9943,7 @@
         },
         {
           "name": "AVX_vector_vector_memory_2",
-          "content": "avx_prefix:((C4 %xxx00001 %xxxxxx10 | C5 %xxxxxx10) [2A 51-53 58-5A 5C-5F]\n| (C4 %xxx00001 %xxxxxx11 | C5 %xxxxxx11) [2A 51 58-5A 5C-5F]\n| (C4 %xxx00010 %0xxxxx00 | C4 %xxx00010 %0xxxxx01) DA\n| C4 %xxx00010 %xxxxxx01 [99 9B 9D 9F A9 AB AD AF B9 BB BD BF])\n#MEMORY_OPERAND",
+          "content": "address_prefix:(67?) avx_prefix:((C4 %xxx00001 %xxxxxx10 | C5 %xxxxxx10) [2A 51-53 58-5A 5C-5F]\n| (C4 %xxx00001 %xxxxxx11 | C5 %xxxxxx11) [2A 51 58-5A 5C-5F]\n| (C4 %xxx00010 %0xxxxx00 | C4 %xxx00010 %0xxxxx01) DA\n| C4 %xxx00010 %xxxxxx01 [99 9B 9D 9F A9 AB AD AF B9 BB BD BF])\n#MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -10062,7 +10083,7 @@
         },
         {
           "name": "AVX512_vector_memory_3",
-          "content": "avx512_prefix:(62 %xxxx0010 %0xxxx101 %xxx0xxxx 79)\n#MEMORY_OPERAND",
+          "content": "address_prefix:(67?) avx512_prefix:(62 %xxxx0010 %0xxxx101 %xxx0xxxx 79)\n#MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -10122,7 +10143,7 @@
         },
         {
           "name": "AVX512_vector_memory_4",
-          "content": "avx512_prefix:(62 %xxxx0001 %0xxxx100 %xxxxxxxx 5A\n| 62 %xxxx0001 %0xxxx101 %xxxxxxxx [78-7B]\n| 62 %xxxx0001 %0xxxx110 %xxxxxxxx [7A E6]\n| 62 %xxxx0101 %0xxxx101 %xxxxxxxx [6C 6D]\n| 62 %xxxx0001 %1xxxx111 %x000xxxx 12\n| 62 %xxxx0010 %0xxxx101 %xxx0xxxx 13\n| 62 %xxxx0010 %xxxxx101 %x100xxxx [1B 5B]\n| 62 %xxxx0010 %xxxxx101 %xxx0xxxx [20 23 25 30 33 35]\n| 62 %xxxx0101 %0xxxx111 %xxx0xxxx 1E)\n#MEMORY_OPERAND",
+          "content": "address_prefix:(67?) avx512_prefix:(62 %xxxx0001 %0xxxx100 %xxxxxxxx 5A\n| 62 %xxxx0001 %0xxxx101 %xxxxxxxx [78-7B]\n| 62 %xxxx0001 %0xxxx110 %xxxxxxxx [7A E6]\n| 62 %xxxx0101 %0xxxx101 %xxxxxxxx [6C 6D]\n| 62 %xxxx0001 %1xxxx111 %x000xxxx 12\n| 62 %xxxx0010 %0xxxx101 %xxx0xxxx 13\n| 62 %xxxx0010 %xxxxx101 %x100xxxx [1B 5B]\n| 62 %xxxx0010 %xxxxx101 %xxx0xxxx [20 23 25 30 33 35]\n| 62 %xxxx0101 %0xxxx111 %xxx0xxxx 1E)\n#MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -10162,7 +10183,7 @@
         },
         {
           "name": "AVX512_vector_vector_memory_constant",
-          "content": "avx512_prefix:((62 %xxxx0011 %xxxxx101 %x010xxxx | 62 %xxxx0011 %xxxxx101 %x100xxxx) [18 38])\n#MEMORY_OPERAND constant:(.)",
+          "content": "address_prefix:(67?) avx512_prefix:((62 %xxxx0011 %xxxxx101 %x010xxxx | 62 %xxxx0011 %xxxxx101 %x100xxxx) [18 38])\n#MEMORY_OPERAND constant:(.)",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -10182,7 +10203,7 @@
         },
         {
           "name": "AVX512_memory_vector_constant",
-          "content": "avx512_prefix:((62 %xxxx0011 %xxxxx101 %x010xxxx | 62 %xxxx0011 %xxxxx101 %x100xxxx) [19 39])\n#MEMORY_OPERAND constant:(.)",
+          "content": "address_prefix:(67?) avx512_prefix:((62 %xxxx0011 %xxxxx101 %x010xxxx | 62 %xxxx0011 %xxxxx101 %x100xxxx) [19 39])\n#MEMORY_OPERAND constant:(.)",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -10202,7 +10223,7 @@
         },
         {
           "name": "AVX512_vector_memory_5",
-          "content": "avx512_prefix:((62 %xxxx0010 %xxxxx101 %x010xxxx | 62 %xxxx0010 %xxxxx101 %x100xxxx) [1A 5A])\n#MEMORY_OPERAND",
+          "content": "address_prefix:(67?) avx512_prefix:((62 %xxxx0010 %xxxxx101 %x010xxxx | 62 %xxxx0010 %xxxxx101 %x100xxxx) [1A 5A])\n#MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -10222,7 +10243,7 @@
         },
         {
           "name": "AVX_memory_vector_constant_2",
-          "content": "avx_prefix:(C4 %xxx00011 %xxxxxx01 16)\n#MEMORY_OPERAND constant:(.)",
+          "content": "address_prefix:(67?) avx_prefix:(C4 %xxx00011 %xxxxxx01 16)\n#MEMORY_OPERAND constant:(.)",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -10302,7 +10323,7 @@
         },
         {
           "name": "AVX512_vector_vector_memory_constant_2",
-          "content": "avx512_prefix:(62 %xxxx0011 %xxxxx101 %x100xxxx [1A 3A])\n#MEMORY_OPERAND constant:(.)",
+          "content": "address_prefix:(67?) avx512_prefix:(62 %xxxx0011 %xxxxx101 %x100xxxx [1A 3A])\n#MEMORY_OPERAND constant:(.)",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -10342,7 +10363,7 @@
         },
         {
           "name": "AVX512_vector_memory_6",
-          "content": "avx512_prefix:(62 %xxxx0010 %0xxxx101 %xxx0xxxx 78)\n#MEMORY_OPERAND",
+          "content": "address_prefix:(67?) avx512_prefix:(62 %xxxx0010 %0xxxx101 %xxx0xxxx 78)\n#MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -10382,7 +10403,7 @@
         },
         {
           "name": "AVX_vector_memory_indexed",
-          "content": "avx_prefix:(C4 %xxx00010 %0xxxxx01 [90 92]\n| C4 %xxx00010 %1xxxxx01 [91 93])\n#MEMORY_OPERAND",
+          "content": "address_prefix:(67?) avx_prefix:(C4 %xxx00010 %0xxxxx01 [90 92]\n| C4 %xxx00010 %1xxxxx01 [91 93])\n#MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -10442,7 +10463,7 @@
         },
         {
           "name": "AVX_vector_memory_constant",
-          "content": "avx_prefix:((C4 %xxx00001 %xxxxxx01 | C5 %xxxxxx01 | C4 %xxx00001 %xxxxxx10 | C5 %xxxxxx10 | C4 %xxx00001 %xxxxxx11 | C5 %xxxxxx11) 70\n| C4 %xxx00011 %xxxxxx01 [04 05 08 09]\n| C4 %xxx00011 %xxxxx001 [60-63 DF]\n| C4 %xxx00011 %1xxxx101 [00 01])\n#MEMORY_OPERAND constant:(.)",
+          "content": "address_prefix:(67?) avx_prefix:((C4 %xxx00001 %xxxxxx01 | C5 %xxxxxx01 | C4 %xxx00001 %xxxxxx10 | C5 %xxxxxx10 | C4 %xxx00001 %xxxxxx11 | C5 %xxxxxx11) 70\n| C4 %xxx00011 %xxxxxx01 [04 05 08 09]\n| C4 %xxx00011 %xxxxx001 [60-63 DF]\n| C4 %xxx00011 %1xxxx101 [00 01])\n#MEMORY_OPERAND constant:(.)",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -10562,7 +10583,7 @@
         },
         {
           "name": "AVX512_vector_vector_memory_constant_3",
-          "content": "avx512_prefix:((62 %xxxx0001 %0xxxx100 %xxxxxxxx | 62 %xxxx0001 %1xxxx101 %xxxxxxxx) C6\n| 62 %xxxx0011 %xxxxx101 %xxxxxxxx [03 25 50 52 54 71 73]\n| (62 %xxxx0011 %xxxxx101 %x01xxxxx | 62 %xxxx0011 %xxxxx101 %x10xxxxx) [23 43]\n| 62 %xxxx0011 %1xxxx101 %xxxxxxxx [CE CF]\n| 62 %xxxx0011 %xxxxx101 %xxx0xxxx [0F 44]\n| (62 %xxxx0011 %0xxxx101 %xxx0xxxx | 62 %xxxx0011 %0xxxx110 %xxx0xxxx) 42\n| 62 %xxxx0011 %1xxxx101 %xxx0xxxx [70 72])\n#MEMORY_OPERAND constant:(.)",
+          "content": "address_prefix:(67?) avx512_prefix:((62 %xxxx0001 %0xxxx100 %xxxxxxxx | 62 %xxxx0001 %1xxxx101 %xxxxxxxx) C6\n| 62 %xxxx0011 %xxxxx101 %xxxxxxxx [03 25 50 52 54 71 73]\n| (62 %xxxx0011 %xxxxx101 %x01xxxxx | 62 %xxxx0011 %xxxxx101 %x10xxxxx) [23 43]\n| 62 %xxxx0011 %1xxxx101 %xxxxxxxx [CE CF]\n| 62 %xxxx0011 %xxxxx101 %xxx0xxxx [0F 44]\n| (62 %xxxx0011 %0xxxx101 %xxx0xxxx | 62 %xxxx0011 %0xxxx110 %xxx0xxxx) 42\n| 62 %xxxx0011 %1xxxx101 %xxx0xxxx [70 72])\n#MEMORY_OPERAND constant:(.)",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -10622,7 +10643,7 @@
         },
         {
           "name": "AVX512_memory_vector_2",
-          "content": "avx512_prefix:(62 %xxxx0001 %xxxxx101 %x000xxxx 7E\n| 62 %xxxx0010 %xxxxx101 %xxx0xxxx [8A 8B])\n#MEMORY_OPERAND",
+          "content": "address_prefix:(67?) avx512_prefix:(62 %xxxx0001 %xxxxx101 %x000xxxx 7E\n| 62 %xxxx0010 %xxxxx101 %xxx0xxxx [8A 8B])\n#MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -10642,7 +10663,7 @@
         },
         {
           "name": "AVX512_vector_memory_7",
-          "content": "avx512_prefix:((62 %xxxx0010 %xxxxx101 %x010xxxx | 62 %xxxx0010 %xxxxx101 %x100xxxx) 19\n| 62 %xxxx0010 %xxxxx101 %xxx0xxxx 59)\n#MEMORY_OPERAND",
+          "content": "address_prefix:(67?) avx512_prefix:((62 %xxxx0010 %xxxxx101 %x010xxxx | 62 %xxxx0010 %xxxxx101 %x100xxxx) 19\n| 62 %xxxx0010 %xxxxx101 %xxx0xxxx 59)\n#MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -10662,7 +10683,7 @@
         },
         {
           "name": "AVX512_memory_vector_3",
-          "content": "avx512_prefix:((62 %xxxx0001 %0xxxx100 %x000xxxx | 62 %xxxx0001 %1xxxx101 %x000xxxx) [13 17]\n| 62 %xxxx0010 %0xxxx110 %xxx0xxxx [10 13 15 20 23 25 30 33 35])\n#MEMORY_OPERAND",
+          "content": "address_prefix:(67?) avx512_prefix:((62 %xxxx0001 %0xxxx100 %x000xxxx | 62 %xxxx0001 %1xxxx101 %x000xxxx) [13 17]\n| 62 %xxxx0010 %0xxxx110 %xxx0xxxx [10 13 15 20 23 25 30 33 35])\n#MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -10682,7 +10703,7 @@
         },
         {
           "name": "AVX512_mask_vector_memory_constant",
-          "content": "avx512_prefix:((62 %xxxx0001 %0xxxx100 %xxxxxxxx | 62 %xxxx0001 %1xxxx101 %xxxxxxxx) C2\n| 62 %xxxx0011 %xxxxx101 %xxxxxxxx [1E 1F]\n| 62 %xxxx0011 %xxxxx101 %xxx0xxxx [3E 3F])\n#MEMORY_OPERAND constant:(.)",
+          "content": "address_prefix:(67?) avx512_prefix:((62 %xxxx0001 %0xxxx100 %xxxxxxxx | 62 %xxxx0001 %1xxxx101 %xxxxxxxx) C2\n| 62 %xxxx0011 %xxxxx101 %xxxxxxxx [1E 1F]\n| 62 %xxxx0011 %xxxxx101 %xxx0xxxx [3E 3F])\n#MEMORY_OPERAND constant:(.)",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -10722,7 +10743,7 @@
         },
         {
           "name": "AVX512_vector_memory_8",
-          "content": "avx512_prefix:(62 %xxxx0010 %0xxxx101 %xxx0xxxx [90 92]\n| 62 %xxxx0010 %1xxxx101 %xxx0xxxx [91 93])\n#MEMORY_OPERAND",
+          "content": "address_prefix:(67?) avx512_prefix:(62 %xxxx0010 %0xxxx101 %xxx0xxxx [90 92]\n| 62 %xxxx0010 %1xxxx101 %xxx0xxxx [91 93])\n#MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -10762,7 +10783,7 @@
         },
         {
           "name": "AVX512_memory_vector_constant_2",
-          "content": "avx512_prefix:(62 %xxxx0011 %xxxxx101 %x100xxxx [1B 3B]\n| 62 %xxxx0011 %0xxxx101 %xxx0xxxx 1D)\n#MEMORY_OPERAND constant:(.)",
+          "content": "address_prefix:(67?) avx512_prefix:(62 %xxxx0011 %xxxxx101 %x100xxxx [1B 3B]\n| 62 %xxxx0011 %0xxxx101 %xxx0xxxx 1D)\n#MEMORY_OPERAND constant:(.)",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -10842,7 +10863,7 @@
         },
         {
           "name": "AVX_register_register_memory",
-          "content": "avx_prefix:(C4 %xxx00010 %xxxxxx00 F2\n| C4 %xxx00010 %xxxxxx10 F5\n| C4 %xxx00010 %xxxxxx11 [F5 F6])\n#MEMORY_OPERAND",
+          "content": "address_prefix:(67?) avx_prefix:(C4 %xxx00010 %xxxxxx00 F2\n| C4 %xxx00010 %xxxxxx10 F5\n| C4 %xxx00010 %xxxxxx11 [F5 F6])\n#MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -10902,7 +10923,7 @@
         },
         {
           "name": "AVX512_mask_vector_memory",
-          "content": "avx512_prefix:(62 %xxxx0001 %0xxxx101 %xxxxxxxx [66 76]\n| (62 %xxxx0010 %xxxxx101 %xxxxxxxx | 62 %xxxx0010 %xxxxx110 %xxxxxxxx) 27\n| 62 %xxxx0010 %1xxxx101 %xxxxxxxx [29 37]\n| 62 %xxxx0010 %xxxxx111 %xxxxxxxx 68\n| 62 %xxxx0001 %xxxxx101 %xxx0xxxx [64 65 74 75]\n| (62 %xxxx0010 %xxxxx101 %xxx0xxxx | 62 %xxxx0010 %xxxxx110 %xxx0xxxx) 26\n| 62 %xxxx0010 %0xxxx101 %xxx0xxxx 8F)\n#MEMORY_OPERAND",
+          "content": "address_prefix:(67?) avx512_prefix:(62 %xxxx0001 %0xxxx101 %xxxxxxxx [66 76]\n| (62 %xxxx0010 %xxxxx101 %xxxxxxxx | 62 %xxxx0010 %xxxxx110 %xxxxxxxx) 27\n| 62 %xxxx0010 %1xxxx101 %xxxxxxxx [29 37]\n| 62 %xxxx0010 %xxxxx111 %xxxxxxxx 68\n| 62 %xxxx0001 %xxxxx101 %xxx0xxxx [64 65 74 75]\n| (62 %xxxx0010 %xxxxx101 %xxx0xxxx | 62 %xxxx0010 %xxxxx110 %xxx0xxxx) 26\n| 62 %xxxx0010 %0xxxx101 %xxx0xxxx 8F)\n#MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -10922,7 +10943,7 @@
         },
         {
           "name": "AVX512_memory_vector_constant_3",
-          "content": "avx512_prefix:(62 %xxxx0011 %xxxxx101 %x000xxxx 16)\n#MEMORY_OPERAND constant:(.)",
+          "content": "address_prefix:(67?) avx512_prefix:(62 %xxxx0011 %xxxxx101 %x000xxxx 16)\n#MEMORY_OPERAND constant:(.)",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -10942,7 +10963,7 @@
         },
         {
           "name": "AVX512_vector_vector_memory_constant_4",
-          "content": "avx512_prefix:(62 %xxxx0001 %xxxxx101 %x000xxxx C4)\n#MEMORY_OPERAND constant:(.)",
+          "content": "address_prefix:(67?) avx512_prefix:(62 %xxxx0001 %xxxxx101 %x000xxxx C4)\n#MEMORY_OPERAND constant:(.)",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -11002,7 +11023,7 @@
         },
         {
           "name": "AVX_vector_vector_memory_vector",
-          "content": "avx_prefix:(C4 %xxx00011 %xxxxxx01 [4A-4C]\n| C4 %xxx00011 %0xxxxx01 [5C-5F 68-6F 78-7F])\n#MEMORY_OPERAND constant:(.)",
+          "content": "address_prefix:(67?) avx_prefix:(C4 %xxx00011 %xxxxxx01 [4A-4C]\n| C4 %xxx00011 %0xxxxx01 [5C-5F 68-6F 78-7F])\n#MEMORY_OPERAND constant:(.)",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -11042,7 +11063,7 @@
         },
         {
           "name": "AVX512_vector_memory_9",
-          "content": "avx512_prefix:((62 %xxxx0001 %0xxxx100 %xxx0xxxx | 62 %xxxx0001 %1xxxx101 %xxx0xxxx) [2E 2F]\n| (62 %xxxx0001 %0xxxx110 %xxx0xxxx | 62 %xxxx0001 %1xxxx111 %xxx0xxxx) [10 2E 2F]\n| 62 %xxxx0001 %xxxxx110 %xxx0xxxx 7E)\n#MEMORY_OPERAND",
+          "content": "address_prefix:(67?) avx512_prefix:((62 %xxxx0001 %0xxxx100 %xxx0xxxx | 62 %xxxx0001 %1xxxx101 %xxx0xxxx) [2E 2F]\n| (62 %xxxx0001 %0xxxx110 %xxx0xxxx | 62 %xxxx0001 %1xxxx111 %xxx0xxxx) [10 2E 2F]\n| 62 %xxxx0001 %xxxxx110 %xxx0xxxx 7E)\n#MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -11122,7 +11143,7 @@
         },
         {
           "name": "AVX512_vector_memory_10",
-          "content": "avx512_prefix:(62 %xxxx0010 %1xxxx101 %xxx0xxxx [90 92])\n#MEMORY_OPERAND",
+          "content": "address_prefix:(67?) avx512_prefix:(62 %xxxx0010 %1xxxx101 %xxx0xxxx [90 92])\n#MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -11262,7 +11283,7 @@
         },
         {
           "name": "AVX512_vector_memory_constant",
-          "content": "avx512_prefix:((62 %xxxx0001 %0xxxx101 %xxxxxxxx | 62 %xxxx0001 %xxxxx110 %xxx0xxxx | 62 %xxxx0001 %xxxxx111 %xxx0xxxx) 70\n| 62 %xxxx0011 %0xxxx101 %xxxxxxxx [04 08]\n| 62 %xxxx0011 %xxxxx101 %xxxxxxxx [26 56]\n| 62 %xxxx0011 %1xxxx101 %xxxxxxxx [00 01 05 09])\n#MEMORY_OPERAND constant:(.)",
+          "content": "address_prefix:(67?) avx512_prefix:((62 %xxxx0001 %0xxxx101 %xxxxxxxx | 62 %xxxx0001 %xxxxx110 %xxx0xxxx | 62 %xxxx0001 %xxxxx111 %xxx0xxxx) 70\n| 62 %xxxx0011 %0xxxx101 %xxxxxxxx [04 08]\n| 62 %xxxx0011 %xxxxx101 %xxxxxxxx [26 56]\n| 62 %xxxx0011 %1xxxx101 %xxxxxxxx [00 01 05 09])\n#MEMORY_OPERAND constant:(.)",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -11282,7 +11303,7 @@
         },
         {
           "name": "AVX512_vector_vector_memory_constant_5",
-          "content": "avx512_prefix:(62 %xxxx0011 %xxxxx101 %x000xxxx 20)\n#MEMORY_OPERAND constant:(.)",
+          "content": "address_prefix:(67?) avx512_prefix:(62 %xxxx0011 %xxxxx101 %x000xxxx 20)\n#MEMORY_OPERAND constant:(.)",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -11322,7 +11343,7 @@
         },
         {
           "name": "AVX512_vector_memory_11",
-          "content": "avx512_prefix:(62 %xxxx0101 %0xxxx100 %xxxxxxxx 5A\n| 62 %xxxx0101 %0xxxx101 %xxxxxxxx [78-7B]\n| 62 %xxxx0010 %xxxxx101 %xxx0xxxx [21 24 31 34])\n#MEMORY_OPERAND",
+          "content": "address_prefix:(67?) avx512_prefix:(62 %xxxx0101 %0xxxx100 %xxxxxxxx 5A\n| 62 %xxxx0101 %0xxxx101 %xxxxxxxx [78-7B]\n| 62 %xxxx0010 %xxxxx101 %xxx0xxxx [21 24 31 34])\n#MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -11442,7 +11463,7 @@
         },
         {
           "name": "AVX512_memory_vector_4",
-          "content": "avx512_prefix:(62 %xxxx0010 %1xxxx101 %xxx0xxxx [A0 A2])\n#MEMORY_OPERAND",
+          "content": "address_prefix:(67?) avx512_prefix:(62 %xxxx0010 %1xxxx101 %xxx0xxxx [A0 A2])\n#MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -11462,7 +11483,7 @@
         },
         {
           "name": "AVX_vector_memory_indexed_2",
-          "content": "avx_prefix:(C4 %xxx00010 %1xxxxx01 [90 92])\n#MEMORY_OPERAND",
+          "content": "address_prefix:(67?) avx_prefix:(C4 %xxx00010 %1xxxxx01 [90 92])\n#MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -11482,7 +11503,7 @@
         },
         {
           "name": "AVX512_vector_memory_12",
-          "content": "avx512_prefix:(62 %xxxx0010 %xxxxx101 %xxx0xxxx [22 32]\n| (62 %xxxx0101 %xxxxx101 %x000xxxx | 62 %xxxx0101 %0xxxx110 %x000xxxx) 6E)\n#MEMORY_OPERAND",
+          "content": "address_prefix:(67?) avx512_prefix:(62 %xxxx0010 %xxxxx101 %xxx0xxxx [22 32]\n| (62 %xxxx0101 %xxxxx101 %x000xxxx | 62 %xxxx0101 %0xxxx110 %x000xxxx) 6E)\n#MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -11502,7 +11523,7 @@
         },
         {
           "name": "AVX512_vector_memory_constant_group",
-          "content": "avx512_prefix:(62 %xxxx0001 %xxxxx101 %xxxxxxxx 72\n| (62 %xxxx0001 %0xxxx101 %xxx0xxxx | 62 %xxxx0001 %1xxxx101 %xxxxxxxx) 73\n| 62 %xxxx0001 %xxxxx101 %xxx0xxxx 71)\n#MEMORY_OPERAND constant:(.)",
+          "content": "address_prefix:(67?) avx512_prefix:(62 %xxxx0001 %xxxxx101 %xxxxxxxx 72\n| (62 %xxxx0001 %0xxxx101 %xxx0xxxx | 62 %xxxx0001 %1xxxx101 %xxxxxxxx) 73\n| 62 %xxxx0001 %xxxxx101 %xxx0xxxx 71)\n#MEMORY_OPERAND constant:(.)",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -11522,7 +11543,7 @@
         },
         {
           "name": "AVX512_memory_vector_5",
-          "content": "avx512_prefix:(62 %xxxx0010 %0xxxx101 %xxx0xxxx [A0 A2]\n| 62 %xxxx0010 %1xxxx101 %xxx0xxxx [A1 A3])\n#MEMORY_OPERAND",
+          "content": "address_prefix:(67?) avx512_prefix:(62 %xxxx0010 %0xxxx101 %xxx0xxxx [A0 A2]\n| 62 %xxxx0010 %1xxxx101 %xxx0xxxx [A1 A3])\n#MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -11542,7 +11563,7 @@
         },
         {
           "name": "AVX_memory_vector_vector",
-          "content": "avx_prefix:(C4 %xxx00010 %xxxxxx01 [2E 2F 8E])\n#MEMORY_OPERAND",
+          "content": "address_prefix:(67?) avx_prefix:(C4 %xxx00010 %xxxxxx01 [2E 2F 8E])\n#MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -11562,7 +11583,7 @@
         },
         {
           "name": "AVX_mask_memory",
-          "content": "avx_prefix:((C4 %xxx00001 %xxxxx000 | C5 %xxxxx000 | C4 %xxx00001 %xxxxx001 | C5 %xxxxx001) 90)\n#MEMORY_OPERAND",
+          "content": "address_prefix:(67?) avx_prefix:((C4 %xxx00001 %xxxxx000 | C5 %xxxxx000 | C4 %xxx00001 %xxxxx001 | C5 %xxxxx001) 90)\n#MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -11582,7 +11603,7 @@
         },
         {
           "name": "AVX512_vector_vector_memory_2",
-          "content": "avx512_prefix:(62 %xxxx0001 %0xxxx101 %xxxxxxxx [D2 F2]\n| 62 %xxxx0001 %xxxxx101 %xxxxxxxx E2\n| 62 %xxxx0001 %1xxxx101 %xxxxxxxx [D3 F3]\n| 62 %xxxx0001 %xxxxx101 %xxx0xxxx [D1 E1 F1]\n| 62 %xxxx0001 %0xxxx111 %xxx0xxxx AB)\n#MEMORY_OPERAND",
+          "content": "address_prefix:(67?) avx512_prefix:(62 %xxxx0001 %0xxxx101 %xxxxxxxx [D2 F2]\n| 62 %xxxx0001 %xxxxx101 %xxxxxxxx E2\n| 62 %xxxx0001 %1xxxx101 %xxxxxxxx [D3 F3]\n| 62 %xxxx0001 %xxxxx101 %xxx0xxxx [D1 E1 F1]\n| 62 %xxxx0001 %0xxxx111 %xxx0xxxx AB)\n#MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -11602,7 +11623,7 @@
         },
         {
           "name": "AVX512_memory_vector_6",
-          "content": "avx512_prefix:(62 %xxxx0001 %xxxxx101 %xxx0xxxx D6\n| (62 %xxxx0001 %0xxxx110 %xxx0xxxx | 62 %xxxx0001 %1xxxx111 %xxx0xxxx) 11)\n#MEMORY_OPERAND",
+          "content": "address_prefix:(67?) avx512_prefix:(62 %xxxx0001 %xxxxx101 %xxx0xxxx D6\n| (62 %xxxx0001 %0xxxx110 %xxx0xxxx | 62 %xxxx0001 %1xxxx111 %xxx0xxxx) 11)\n#MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -11642,7 +11663,7 @@
         },
         {
           "name": "AVX512_vector_vector_memory_3",
-          "content": "avx512_prefix:((62 %xxxx0001 %0xxxx100 %x000xxxx | 62 %xxxx0001 %1xxxx101 %x000xxxx) [12 16])\n#MEMORY_OPERAND",
+          "content": "address_prefix:(67?) avx512_prefix:((62 %xxxx0001 %0xxxx100 %x000xxxx | 62 %xxxx0001 %1xxxx101 %x000xxxx) [12 16])\n#MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -11662,7 +11683,7 @@
         },
         {
           "name": "AVX512_memory_vector_7",
-          "content": "avx512_prefix:(62 %xxxx0010 %0xxxx110 %xxx0xxxx [11 14 21 24 31 34])\n#MEMORY_OPERAND",
+          "content": "address_prefix:(67?) avx512_prefix:(62 %xxxx0010 %0xxxx110 %xxx0xxxx [11 14 21 24 31 34])\n#MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -11682,7 +11703,7 @@
         },
         {
           "name": "AVX512_vector_vector_memory_4",
-          "content": "avx512_prefix:((62 %xxxx0001 %xxxxx110 %xxx0xxxx | 62 %xxxx0001 %xxxxx111 %xxx0xxxx | 62 %xxxx0101 %xxxxx110 %xxx0xxxx) [2A 7B]\n| (62 %xxxx0001 %0xxxx110 %xxx0xxxx | 62 %xxxx0001 %1xxxx111 %xxx0xxxx) [51 58-5A 5C-5F]\n| 62 %xxxx0010 %xxxxx101 %xxx0xxxx [2D 43 4D 4F 99 9B 9D 9F A9 AB AD AF B9 BB BD BF CB CD]\n| 62 %xxxx0101 %0xxxx100 %xxx0xxxx 1D\n| 62 %xxxx0101 %1xxxx111 %xxx0xxxx 5A\n| (62 %xxxx0110 %0xxxx110 %xxx0xxxx | 62 %xxxx0110 %0xxxx111 %xxx0xxxx) [57 D7])\n#MEMORY_OPERAND",
+          "content": "address_prefix:(67?) avx512_prefix:((62 %xxxx0001 %xxxxx110 %xxx0xxxx | 62 %xxxx0001 %xxxxx111 %xxx0xxxx | 62 %xxxx0101 %xxxxx110 %xxx0xxxx) [2A 7B]\n| (62 %xxxx0001 %0xxxx110 %xxx0xxxx | 62 %xxxx0001 %1xxxx111 %xxx0xxxx) [51 58-5A 5C-5F]\n| 62 %xxxx0010 %xxxxx101 %xxx0xxxx [2D 43 4D 4F 99 9B 9D 9F A9 AB AD AF B9 BB BD BF CB CD]\n| 62 %xxxx0101 %0xxxx100 %xxx0xxxx 1D\n| 62 %xxxx0101 %1xxxx111 %xxx0xxxx 5A\n| (62 %xxxx0110 %0xxxx110 %xxx0xxxx | 62 %xxxx0110 %0xxxx111 %xxx0xxxx) [57 D7])\n#MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -11702,7 +11723,7 @@
         },
         {
           "name": "AVX512_vector_memory_13",
-          "content": "avx512_prefix:(62 %xxxx0010 %0xxxx101 %xxx0xxxx [91 93])\n#MEMORY_OPERAND",
+          "content": "address_prefix:(67?) avx512_prefix:(62 %xxxx0010 %0xxxx101 %xxx0xxxx [91 93])\n#MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -11722,7 +11743,7 @@
         },
         {
           "name": "AVX512_mask_vector_memory_constant_2",
-          "content": "avx512_prefix:((62 %xxxx0001 %0xxxx110 %xxx0xxxx | 62 %xxxx0001 %1xxxx111 %xxx0xxxx) C2)\n#MEMORY_OPERAND constant:(.)",
+          "content": "address_prefix:(67?) avx512_prefix:((62 %xxxx0001 %0xxxx110 %xxx0xxxx | 62 %xxxx0001 %1xxxx111 %xxx0xxxx) C2)\n#MEMORY_OPERAND constant:(.)",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -11742,7 +11763,7 @@
         },
         {
           "name": "AVX512_memory_vector_8",
-          "content": "avx512_prefix:(62 %xxxx0010 %0xxxx110 %xxx0xxxx [12 22 32]\n| (62 %xxxx0101 %xxxxx101 %x000xxxx | 62 %xxxx0101 %0xxxx110 %x000xxxx) 7E)\n#MEMORY_OPERAND",
+          "content": "address_prefix:(67?) avx512_prefix:(62 %xxxx0010 %0xxxx110 %xxx0xxxx [12 22 32]\n| (62 %xxxx0101 %xxxxx101 %x000xxxx | 62 %xxxx0101 %0xxxx110 %x000xxxx) 7E)\n#MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -11802,7 +11823,7 @@
         },
         {
           "name": "AVX_vector_vector_memory_constant_2",
-          "content": "avx_prefix:((C4 %xxx00001 %xxxxxx10 | C5 %xxxxxx10 | C4 %xxx00001 %xxxxxx11 | C5 %xxxxxx11) C2\n| C4 %xxx00011 %0xxxxx01 DE)\n#MEMORY_OPERAND constant:(.)",
+          "content": "address_prefix:(67?) avx_prefix:((C4 %xxx00001 %xxxxxx10 | C5 %xxxxxx10 | C4 %xxx00001 %xxxxxx11 | C5 %xxxxxx11) C2\n| C4 %xxx00011 %0xxxxx01 DE)\n#MEMORY_OPERAND constant:(.)",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -11882,7 +11903,7 @@
         },
         {
           "name": "AVX_memory_mask",
-          "content": "avx_prefix:((C4 %xxx00001 %xxxxx000 | C5 %xxxxx000 | C4 %xxx00001 %xxxxx001 | C5 %xxxxx001) 91)\n#MEMORY_OPERAND",
+          "content": "address_prefix:(67?) avx_prefix:((C4 %xxx00001 %xxxxx000 | C5 %xxxxx000 | C4 %xxx00001 %xxxxx001 | C5 %xxxxx001) 91)\n#MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -11902,7 +11923,7 @@
         },
         {
           "name": "AVX_register_memory",
-          "content": "avx_prefix:((C4 %xxx00001 %xxxxxx10 | C5 %xxxxxx10 | C4 %xxx00001 %xxxxxx11 | C5 %xxxxxx11) [2C 2D])\n#MEMORY_OPERAND",
+          "content": "address_prefix:(67?) avx_prefix:((C4 %xxx00001 %xxxxxx10 | C5 %xxxxxx10 | C4 %xxx00001 %xxxxxx11 | C5 %xxxxxx11) [2C 2D])\n#MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -12186,7 +12207,7 @@
         },
         {
           "name": "LEA_16_bit",
-          "content": "66 opcode:([40-47]? 8D) #MEMORY_OPERAND",
+          "content": "address_prefix:(67? 66 67?) opcode:([40-47]? 8D) #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -12207,7 +12228,7 @@
         },
         {
           "name": "MOV_absolute_address_load",
-          "content": "opcode:([40-4F] [A0 A1] | [A0 A1]) address:(.{8})",
+          "content": "address_prefix:(67?) opcode:([40-4F] [A0 A1] | [A0 A1]) address:(.{8 - 4 * #SHORT_ADDRESS})",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -12227,7 +12248,7 @@
         },
         {
           "name": "MOV_absolute_address_store",
-          "content": "opcode:([40-4F] [A2 A3] | [A2 A3]) address:(.{8})",
+          "content": "address_prefix:(67?) opcode:([40-4F] [A2 A3] | [A2 A3]) address:(.{8 - 4 * #SHORT_ADDRESS})",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -12307,7 +12328,7 @@
         },
         {
           "name": "SYSTEM_0F01_memory",
-          "content": "#OPCODE_0F 01 #MEMORY_OPERAND",
+          "content": "address_prefix:(67?) #OPCODE_0F 01 #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -12367,7 +12388,7 @@
         },
         {
           "name": "SYSTEM_DESCRIPTOR_memory",
-          "content": "#OPCODE_0F 00 #MEMORY_OPERAND",
+          "content": "address_prefix:(67?) #OPCODE_0F 00 #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -12407,7 +12428,7 @@
         },
         {
           "name": "LAR_LSL_memory",
-          "content": "#OPCODE_0F code:([02 03]) #MEMORY_OPERAND",
+          "content": "address_prefix:(67?) #OPCODE_0F code:([02 03]) #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -12427,7 +12448,7 @@
         },
         {
           "name": "MOVNTI",
-          "content": "#OPCODE_0F C3 #MEMORY_OPERAND",
+          "content": "address_prefix:(67?) #OPCODE_0F C3 #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -12448,7 +12469,7 @@
         },
         {
           "name": "EXTENDED_STATE_memory",
-          "content": "#OPCODE_0F C7 #MEMORY_OPERAND",
+          "content": "address_prefix:(67?) #OPCODE_0F C7 #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -12488,7 +12509,7 @@
         },
         {
           "name": "CACHE_LINE",
-          "content": "66 #OPCODE_0F AE #MEMORY_OPERAND",
+          "content": "address_prefix:(67? 66 67?) #OPCODE_0F AE #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -12509,12 +12530,12 @@
         },
         {
           "name": "WAIT_register",
-          "content": "prefix:([66 F2 F3]) #OPCODE_0F AE modrm:([F0-F7])",
+          "content": "address_prefix:(67? prefix:([66 F2 F3]) 67?) #OPCODE_0F AE modrm:([F0-F7])",
           "before": "",
           "beforeNot": false,
           "after": "",
           "afterNot": false,
-          "output": "{Waits[prefix]} {#REGISTER_RM}",
+          "output": "{Waits[prefix]} {Registers[(prefix == 0xF3) * 16 * (1 - #SHORT_ADDRESS) + (prefix != 0xF3) * (#SIZE) + #RM_NUMBER]}",
           "condition": "",
           "breakAfter": true,
           "pageAfter": false,
@@ -12590,7 +12611,7 @@
         },
         {
           "name": "EXTENSION_to_16_bit_memory",
-          "content": "66 opcode:([40-47]? 0F) code:([B6 BE]) #MEMORY_OPERAND",
+          "content": "address_prefix:(67? 66 67?) opcode:([40-47]? 0F) code:([B6 BE]) #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -12632,7 +12653,7 @@
         },
         {
           "name": "COUNT_BITS_16_bit_memory",
-          "content": "(66 F3 | F3 66) opcode:([40-47]? 0F) code:([B8 BC BD]) #MEMORY_OPERAND",
+          "content": "address_prefix:(67? (66 F3 | F3 66) 67?) opcode:([40-47]? 0F) code:([B8 BC BD]) #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -12653,7 +12674,7 @@
         },
         {
           "name": "DOUBLE_SHIFT_memory_by_CL",
-          "content": "#OPCODE_0F code:([A5 AD]) #MEMORY_OPERAND",
+          "content": "address_prefix:(67?) #OPCODE_0F code:([A5 AD]) #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -12694,7 +12715,7 @@
         },
         {
           "name": "DOUBLE_SHIFT_16_bit_memory",
-          "content": "66 opcode:([40-47]? 0F) code:([A4 AC]) #MEMORY_OPERAND constant:(.)",
+          "content": "address_prefix:(67? 66 67?) opcode:([40-47]? 0F) code:([A4 AC]) #MEMORY_OPERAND constant:(.)",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -12734,7 +12755,7 @@
         },
         {
           "name": "DOUBLE_SHIFT_16_bit_memory_by_CL",
-          "content": "66 opcode:([40-47]? 0F) code:([A5 AD]) #MEMORY_OPERAND",
+          "content": "address_prefix:(67? 66 67?) opcode:([40-47]? 0F) code:([A5 AD]) #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -12775,7 +12796,7 @@
         },
         {
           "name": "FAR_POINTER",
-          "content": "#OPCODE_0F code:([B2 B4 B5]) #MEMORY_OPERAND",
+          "content": "address_prefix:(67?) #OPCODE_0F code:([B2 B4 B5]) #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -12815,7 +12836,7 @@
         },
         {
           "name": "VMREAD_memory",
-          "content": "#OPCODE_0F 78 #MEMORY_OPERAND",
+          "content": "address_prefix:(67?) #OPCODE_0F 78 #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -12855,7 +12876,7 @@
         },
         {
           "name": "VMWRITE_memory",
-          "content": "#OPCODE_0F 79 #MEMORY_OPERAND",
+          "content": "address_prefix:(67?) #OPCODE_0F 79 #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -12875,7 +12896,7 @@
         },
         {
           "name": "VMX_POINTER",
-          "content": "prefix:([66 F3]) #OPCODE_0F C7 #MEMORY_OPERAND",
+          "content": "address_prefix:(67? prefix:([66 F3]) 67?) #OPCODE_0F C7 #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -12895,7 +12916,7 @@
         },
         {
           "name": "INVALIDATION",
-          "content": "66 #OPCODE_0F 38 code:([80-82]) #MEMORY_OPERAND",
+          "content": "address_prefix:(67? 66 67?) #OPCODE_0F 38 code:([80-82]) #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -12915,7 +12936,7 @@
         },
         {
           "name": "MOVDIRI",
-          "content": "#OPCODE_0F 38 F9 #MEMORY_OPERAND",
+          "content": "address_prefix:(67?) #OPCODE_0F 38 F9 #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -12935,7 +12956,7 @@
         },
         {
           "name": "MOVDIR64B",
-          "content": "66 #OPCODE_0F 38 F8 #MEMORY_OPERAND",
+          "content": "address_prefix:(67? 66 67?) #OPCODE_0F 38 F8 #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -12975,7 +12996,7 @@
         },
         {
           "name": "RSTORSSP",
-          "content": "F3 #OPCODE_0F 01 #MEMORY_OPERAND",
+          "content": "address_prefix:(67? F3 67?) #OPCODE_0F 01 #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -12995,7 +13016,7 @@
         },
         {
           "name": "CLRSSBSY",
-          "content": "F3 #OPCODE_0F AE #MEMORY_OPERAND",
+          "content": "address_prefix:(67? F3 67?) #OPCODE_0F AE #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -13015,7 +13036,7 @@
         },
         {
           "name": "WRUSS",
-          "content": "66 #OPCODE_0F 38 F5 #MEMORY_OPERAND",
+          "content": "address_prefix:(67? 66 67?) #OPCODE_0F 38 F5 #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -13035,7 +13056,7 @@
         },
         {
           "name": "WRSS",
-          "content": "#OPCODE_0F 38 F6 #MEMORY_OPERAND",
+          "content": "address_prefix:(67?) #OPCODE_0F 38 F6 #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -13075,7 +13096,7 @@
         },
         {
           "name": "GF2P8MULB_memory",
-          "content": "66 #OPCODE_0F 38 CF #MEMORY_OPERAND",
+          "content": "address_prefix:(67? 66 67?) #OPCODE_0F 38 CF #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -13115,7 +13136,7 @@
         },
         {
           "name": "GF2P8AFFINE_memory",
-          "content": "66 #OPCODE_0F 3A code:([CE CF]) #MEMORY_OPERAND constant:(.)",
+          "content": "address_prefix:(67? 66 67?) #OPCODE_0F 3A code:([CE CF]) #MEMORY_OPERAND constant:(.)",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -13155,7 +13176,7 @@
         },
         {
           "name": "CONVERSION_from_MMX_memory",
-          "content": "#OPCODE_0F 2A #MEMORY_OPERAND",
+          "content": "address_prefix:(67?) #OPCODE_0F 2A #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -13195,7 +13216,7 @@
         },
         {
           "name": "CONVERSION_double_from_MMX_memory",
-          "content": "66 #OPCODE_0F 2A #MEMORY_OPERAND",
+          "content": "address_prefix:(67? 66 67?) #OPCODE_0F 2A #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -13235,7 +13256,7 @@
         },
         {
           "name": "CONVERSION_to_MMX_memory",
-          "content": "#OPCODE_0F code:([2C 2D]) #MEMORY_OPERAND",
+          "content": "address_prefix:(67?) #OPCODE_0F code:([2C 2D]) #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -13275,7 +13296,7 @@
         },
         {
           "name": "CONVERSION_double_to_MMX_memory",
-          "content": "66 #OPCODE_0F code:([2C 2D]) #MEMORY_OPERAND",
+          "content": "address_prefix:(67? 66 67?) #OPCODE_0F code:([2C 2D]) #MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -13315,7 +13336,7 @@
         },
         {
           "name": "AVX_register_memory_register",
-          "content": "avx_prefix:(C4 %xxx00010 %xxxxx0xx F7)\n#MEMORY_OPERAND",
+          "content": "address_prefix:(67?) avx_prefix:(C4 %xxx00010 %xxxxx0xx F7)\n#MEMORY_OPERAND",
           "before": "",
           "beforeNot": false,
           "after": "",
@@ -14293,11 +14314,11 @@
     },
     {
       "name": "Bases",
-      "text": "0=RAX\n1=RCX\n2=RDX\n3=RBX\n4=RSP\n5=RBP\n6=RSI\n7=RDI\n8=R8\n9=R9\n10=R10\n11=R11\n12=R12\n13=R13\n14=R14\n15=R15\n16=RAX\n17=RCX\n18=RDX\n19=RBX\n20=RSP\n21=RIP\n22=RSI\n23=RDI\n24=R8\n25=R9\n26=R10\n27=R11\n28=R12\n29=RIP\n30=R14\n31=R15\n32=RAX\n33=RCX\n34=RDX\n35=RBX\n36=RSP\n37=RBP\n38=RSI\n39=RDI\n40=R8\n41=R9\n42=R10\n43=R11\n44=R12\n45=R13\n46=R14\n47=R15\n48=RAX\n49=RCX\n50=RDX\n51=RBX\n52=RSP\n53=0\n54=RSI\n55=RDI\n56=R8\n57=R9\n58=R10\n59=R11\n60=R12\n61=0\n62=R14\n63=R15"
+      "text": "0=RAX\n1=RCX\n2=RDX\n3=RBX\n4=RSP\n5=RBP\n6=RSI\n7=RDI\n8=R8\n9=R9\n10=R10\n11=R11\n12=R12\n13=R13\n14=R14\n15=R15\n16=RAX\n17=RCX\n18=RDX\n19=RBX\n20=RSP\n21=RIP\n22=RSI\n23=RDI\n24=R8\n25=R9\n26=R10\n27=R11\n28=R12\n29=RIP\n30=R14\n31=R15\n32=RAX\n33=RCX\n34=RDX\n35=RBX\n36=RSP\n37=RBP\n38=RSI\n39=RDI\n40=R8\n41=R9\n42=R10\n43=R11\n44=R12\n45=R13\n46=R14\n47=R15\n48=RAX\n49=RCX\n50=RDX\n51=RBX\n52=RSP\n53=0\n54=RSI\n55=RDI\n56=R8\n57=R9\n58=R10\n59=R11\n60=R12\n61=0\n62=R14\n63=R15\n64=EAX\n65=ECX\n66=EDX\n67=EBX\n68=ESP\n69=EBP\n70=ESI\n71=EDI\n72=R8D\n73=R9D\n74=R10D\n75=R11D\n76=R12D\n77=R13D\n78=R14D\n79=R15D\n80=EAX\n81=ECX\n82=EDX\n83=EBX\n84=ESP\n85=EIP\n86=ESI\n87=EDI\n88=R8D\n89=R9D\n90=R10D\n91=R11D\n92=R12D\n93=EIP\n94=R14D\n95=R15D\n96=EAX\n97=ECX\n98=EDX\n99=EBX\n100=ESP\n101=EBP\n102=ESI\n103=EDI\n104=R8D\n105=R9D\n106=R10D\n107=R11D\n108=R12D\n109=R13D\n110=R14D\n111=R15D\n112=EAX\n113=ECX\n114=EDX\n115=EBX\n116=ESP\n117=0\n118=ESI\n119=EDI\n120=R8D\n121=R9D\n122=R10D\n123=R11D\n124=R12D\n125=0\n126=R14D\n127=R15D"
     },
     {
       "name": "Index",
-      "text": "0=+RAX*1\n1=+RCX*1\n2=+RDX*1\n3=+RBX*1\n4=\n5=+RBP*1\n6=+RSI*1\n7=+RDI*1\n8=+RAX*2\n9=+RCX*2\n10=+RDX*2\n11=+RBX*2\n12=\n13=+RBP*2\n14=+RSI*2\n15=+RDI*2\n16=+RAX*4\n17=+RCX*4\n18=+RDX*4\n19=+RBX*4\n20=\n21=+RBP*4\n22=+RSI*4\n23=+RDI*4\n24=+RAX*8\n25=+RCX*8\n26=+RDX*8\n27=+RBX*8\n28=\n29=+RBP*8\n30=+RSI*8\n31=+RDI*8\n32=+R8*1\n33=+R9*1\n34=+R10*1\n35=+R11*1\n36=+R12*1\n37=+R13*1\n38=+R14*1\n39=+R15*1\n40=+R8*2\n41=+R9*2\n42=+R10*2\n43=+R11*2\n44=+R12*2\n45=+R13*2\n46=+R14*2\n47=+R15*2\n48=+R8*4\n49=+R9*4\n50=+R10*4\n51=+R11*4\n52=+R12*4\n53=+R13*4\n54=+R14*4\n55=+R15*4\n56=+R8*8\n57=+R9*8\n58=+R10*8\n59=+R11*8\n60=+R12*8\n61=+R13*8\n62=+R14*8\n63=+R15*8"
+      "text": "0=+RAX*1\n1=+RCX*1\n2=+RDX*1\n3=+RBX*1\n4=\n5=+RBP*1\n6=+RSI*1\n7=+RDI*1\n8=+RAX*2\n9=+RCX*2\n10=+RDX*2\n11=+RBX*2\n12=\n13=+RBP*2\n14=+RSI*2\n15=+RDI*2\n16=+RAX*4\n17=+RCX*4\n18=+RDX*4\n19=+RBX*4\n20=\n21=+RBP*4\n22=+RSI*4\n23=+RDI*4\n24=+RAX*8\n25=+RCX*8\n26=+RDX*8\n27=+RBX*8\n28=\n29=+RBP*8\n30=+RSI*8\n31=+RDI*8\n32=+R8*1\n33=+R9*1\n34=+R10*1\n35=+R11*1\n36=+R12*1\n37=+R13*1\n38=+R14*1\n39=+R15*1\n40=+R8*2\n41=+R9*2\n42=+R10*2\n43=+R11*2\n44=+R12*2\n45=+R13*2\n46=+R14*2\n47=+R15*2\n48=+R8*4\n49=+R9*4\n50=+R10*4\n51=+R11*4\n52=+R12*4\n53=+R13*4\n54=+R14*4\n55=+R15*4\n56=+R8*8\n57=+R9*8\n58=+R10*8\n59=+R11*8\n60=+R12*8\n61=+R13*8\n62=+R14*8\n63=+R15*8\n64=+EAX*1\n65=+ECX*1\n66=+EDX*1\n67=+EBX*1\n68=\n69=+EBP*1\n70=+ESI*1\n71=+EDI*1\n72=+EAX*2\n73=+ECX*2\n74=+EDX*2\n75=+EBX*2\n76=\n77=+EBP*2\n78=+ESI*2\n79=+EDI*2\n80=+EAX*4\n81=+ECX*4\n82=+EDX*4\n83=+EBX*4\n84=\n85=+EBP*4\n86=+ESI*4\n87=+EDI*4\n88=+EAX*8\n89=+ECX*8\n90=+EDX*8\n91=+EBX*8\n92=\n93=+EBP*8\n94=+ESI*8\n95=+EDI*8\n96=+R8D*1\n97=+R9D*1\n98=+R10D*1\n99=+R11D*1\n100=+R12D*1\n101=+R13D*1\n102=+R14D*1\n103=+R15D*1\n104=+R8D*2\n105=+R9D*2\n106=+R10D*2\n107=+R11D*2\n108=+R12D*2\n109=+R13D*2\n110=+R14D*2\n111=+R15D*2\n112=+R8D*4\n113=+R9D*4\n114=+R10D*4\n115=+R11D*4\n116=+R12D*4\n117=+R13D*4\n118=+R14D*4\n119=+R15D*4\n120=+R8D*8\n121=+R9D*8\n122=+R10D*8\n123=+R11D*8\n124=+R12D*8\n125=+R13D*8\n126=+R14D*8\n127=+R15D*8"
     },
     {
       "name": "Shifts",
@@ -14337,7 +14358,7 @@
     },
     {
       "name": "Loops",
-      "text": "0xE0=LOOPNE\n0xE1=LOOPE\n0xE2=LOOP\n0xE3=JRCXZ"
+      "text": "0xE0=LOOPNE\n0xE1=LOOPE\n0xE2=LOOP\n0xE3=JRCXZ\n0x1E0=LOOPNE\n0x1E1=LOOPE\n0x1E2=LOOP\n0x1E3=JECXZ"
     },
     {
       "name": "SuffixesBT",
@@ -14613,7 +14634,7 @@
     },
     {
       "name": "LoopTests",
-      "text": "0xE0 = RCX != 0 && ZF == 0\n0xE1 = RCX != 0 && ZF\n0xE2 = RCX != 0\n0xE3 = RCX == 0"
+      "text": "0xE0 = RCX != 0 && ZF == 0\n0xE1 = RCX != 0 && ZF\n0xE2 = RCX != 0\n0xE3 = RCX == 0\n0x1E0 = ECX != 0 && ZF == 0\n0x1E1 = ECX != 0 && ZF\n0x1E2 = ECX != 0\n0x1E3 = ECX == 0"
     },
     {
       "name": "SSEActions",
@@ -14638,6 +14659,18 @@
     {
       "name": "SSEConstantActions",
       "text": "0x6670 = A = (((C * (((N >> 0) & 2) == 0) + D * (((N >> 0) & 2) != 0)) >> (32 * ((N >> 0) & 1))) & 0xFFFFFFFF) | ((((C * (((N >> 2) & 2) == 0) + D * (((N >> 2) & 2) != 0)) >> (32 * ((N >> 2) & 1))) & 0xFFFFFFFF) << 32) ; B = (((C * (((N >> 4) & 2) == 0) + D * (((N >> 4) & 2) != 0)) >> (32 * ((N >> 4) & 1))) & 0xFFFFFFFF) | ((((C * (((N >> 6) & 2) == 0) + D * (((N >> 6) & 2) != 0)) >> (32 * ((N >> 6) & 1))) & 0xFFFFFFFF) << 32)\n0xC6 = X = (((A * (((N >> 0) & 2) == 0) + B * (((N >> 0) & 2) != 0)) >> (32 * ((N >> 0) & 1))) & 0xFFFFFFFF) | ((((A * (((N >> 2) & 2) == 0) + B * (((N >> 2) & 2) != 0)) >> (32 * ((N >> 2) & 1))) & 0xFFFFFFFF) << 32) ; B = (((C * (((N >> 4) & 2) == 0) + D * (((N >> 4) & 2) != 0)) >> (32 * ((N >> 4) & 1))) & 0xFFFFFFFF) | ((((C * (((N >> 6) & 2) == 0) + D * (((N >> 6) & 2) != 0)) >> (32 * ((N >> 6) & 1))) & 0xFFFFFFFF) << 32) ; A = X\n0x66C6 = X = A * ((N & 1) == 0) + B * (N & 1) ; B = C * ((N & 2) == 0) + D * ((N & 2) != 0) ; A = X\n0xF270 = A = (((C >> (16 * ((N >> 0) & 3))) & 0xFFFF) << 0) | (((C >> (16 * ((N >> 2) & 3))) & 0xFFFF) << 16) | (((C >> (16 * ((N >> 4) & 3))) & 0xFFFF) << 32) | (((C >> (16 * ((N >> 6) & 3))) & 0xFFFF) << 48) ; B = D\n0xF370 = B = (((D >> (16 * ((N >> 0) & 3))) & 0xFFFF) << 0) | (((D >> (16 * ((N >> 2) & 3))) & 0xFFFF) << 16) | (((D >> (16 * ((N >> 4) & 3))) & 0xFFFF) << 32) | (((D >> (16 * ((N >> 6) & 3))) & 0xFFFF) << 48) ; A = C\n0xC2 = X = (((N & 3) == 0 && float4(A == C)) || ((N & 3) == 1 && float4(A < C)) || ((N & 3) == 2 && float4(A <= C)) || ((N & 3) == 3 && (float4(A != A) || float4(C != C)))) ^ ((N >> 2) & 1) ; Y = (((N & 3) == 0 && float4(bits(A >> 32) == bits(C >> 32))) || ((N & 3) == 1 && float4(bits(A >> 32) < bits(C >> 32))) || ((N & 3) == 2 && float4(bits(A >> 32) <= bits(C >> 32))) || ((N & 3) == 3 && (float4(bits(A >> 32) != bits(A >> 32)) || float4(bits(C >> 32) != bits(C >> 32))))) ^ ((N >> 2) & 1) ; A = X * 0xFFFFFFFF + Y * 0xFFFFFFFF00000000 ; X = (((N & 3) == 0 && float4(B == D)) || ((N & 3) == 1 && float4(B < D)) || ((N & 3) == 2 && float4(B <= D)) || ((N & 3) == 3 && (float4(B != B) || float4(D != D)))) ^ ((N >> 2) & 1) ; Y = (((N & 3) == 0 && float4(bits(B >> 32) == bits(D >> 32))) || ((N & 3) == 1 && float4(bits(B >> 32) < bits(D >> 32))) || ((N & 3) == 2 && float4(bits(B >> 32) <= bits(D >> 32))) || ((N & 3) == 3 && (float4(bits(B >> 32) != bits(B >> 32)) || float4(bits(D >> 32) != bits(D >> 32))))) ^ ((N >> 2) & 1) ; B = X * 0xFFFFFFFF + Y * 0xFFFFFFFF00000000\n0x66C2 = X = (((N & 3) == 0 && float8(A == C)) || ((N & 3) == 1 && float8(A < C)) || ((N & 3) == 2 && float8(A <= C)) || ((N & 3) == 3 && (float8(A != A) || float8(C != C)))) ^ ((N >> 2) & 1) ; A = 0 - X ; X = (((N & 3) == 0 && float8(B == D)) || ((N & 3) == 1 && float8(B < D)) || ((N & 3) == 2 && float8(B <= D)) || ((N & 3) == 3 && (float8(B != B) || float8(D != D)))) ^ ((N >> 2) & 1) ; B = 0 - X\n0xF2C2 = X = (((N & 3) == 0 && float8(A == C)) || ((N & 3) == 1 && float8(A < C)) || ((N & 3) == 2 && float8(A <= C)) || ((N & 3) == 3 && (float8(A != A) || float8(C != C)))) ^ ((N >> 2) & 1) ; A = 0 - X\n0xF3C2 = X = (((N & 3) == 0 && float4(A == C)) || ((N & 3) == 1 && float4(A < C)) || ((N & 3) == 2 && float4(A <= C)) || ((N & 3) == 3 && (float4(A != A) || float4(C != C)))) ^ ((N >> 2) & 1) ; A = (A & 0xFFFFFFFF00000000) | (X * 0xFFFFFFFF)"
+    },
+    {
+      "name": "AddressStart",
+      "text": "0 =\n1 = (("
+    },
+    {
+      "name": "AddressEnd",
+      "text": "0 =\n1 = ) & 0xFFFFFFFF)"
+    },
+    {
+      "name": "LoopCounters",
+      "text": "0 = RCX\n1 = ECX"
     }
   ],
   "pieces": [
@@ -14682,12 +14715,16 @@
       "text": "operand:(modrm:([00-BF])\nsib:(.{(modrm & 7) == 4})\ndisplacement:(.{(modrm >> 6 == 1) + 4 * (modrm >> 6 == 2 || modrm < 0x40 && ((modrm & 7) == 5 || (sib & 7) == 5))}))"
     },
     {
+      "name": "SHORT_ADDRESS",
+      "text": "((address_prefix.le & 0xFF) == 0x67 || (address_prefix.be & 0xFF) == 0x67)"
+    },
+    {
       "name": "BASE",
-      "text": "Bases[(modrm < 0x40) * 16 + ((modrm & 7) == 4) * 32 + ((opcode.be >> 5) & 8) + (modrm & 7) + ((modrm & 7) == 4) * (((operand.le >> 8) & 7) - 4)]"
+      "text": "Bases[64 * #SHORT_ADDRESS + (modrm < 0x40) * 16 + ((modrm & 7) == 4) * 32 + ((opcode.be >> 5) & 8) + (modrm & 7) + ((modrm & 7) == 4) * (((operand.le >> 8) & 7) - 4)]"
     },
     {
       "name": "INDEX",
-      "text": "Index[4 + ((modrm & 7) == 4) * (((operand.le >> 11) & 31) + ((opcode.be >> 4) & 32) - 4)]"
+      "text": "Index[64 * #SHORT_ADDRESS + 4 + ((modrm & 7) == 4) * (((operand.le >> 11) & 31) + ((opcode.be >> 4) & 32) - 4)]"
     },
     {
       "name": "DISPLACEMENT",
@@ -14791,19 +14828,19 @@
     },
     {
       "name": "AVX_BASE",
-      "text": "Bases[(modrm < 0x40) * 16 + ((modrm & 7) == 4) * 32 + #AVX_BIT_B + (modrm & 7) + ((modrm & 7) == 4) * (((operand.le >> 8) & 7) - 4)]"
+      "text": "Bases[64 * #SHORT_ADDRESS + (modrm < 0x40) * 16 + ((modrm & 7) == 4) * 32 + #AVX_BIT_B + (modrm & 7) + ((modrm & 7) == 4) * (((operand.le >> 8) & 7) - 4)]"
     },
     {
       "name": "AVX_INDEX",
-      "text": "Index[4 + ((modrm & 7) == 4) * (((operand.le >> 11) & 31) + 32 * #AVX_BIT_X - 4)]"
+      "text": "Index[64 * #SHORT_ADDRESS + 4 + ((modrm & 7) == 4) * (((operand.le >> 11) & 31) + 32 * #AVX_BIT_X - 4)]"
     },
     {
       "name": "AVX512_BASE",
-      "text": "Bases[(modrm < 0x40) * 16 + ((modrm & 7) == 4) * 32 + #AVX512_BIT_B + (modrm & 7) + ((modrm & 7) == 4) * (((operand.le >> 8) & 7) - 4)]"
+      "text": "Bases[64 * #SHORT_ADDRESS + (modrm < 0x40) * 16 + ((modrm & 7) == 4) * 32 + #AVX512_BIT_B + (modrm & 7) + ((modrm & 7) == 4) * (((operand.le >> 8) & 7) - 4)]"
     },
     {
       "name": "AVX512_INDEX",
-      "text": "Index[4 + ((modrm & 7) == 4) * (((operand.le >> 11) & 31) + 32 * #AVX512_BIT_X - 4)]"
+      "text": "Index[64 * #SHORT_ADDRESS + 4 + ((modrm & 7) == 4) * (((operand.le >> 11) & 31) + 32 * #AVX512_BIT_X - 4)]"
     },
     {
       "name": "AVX512_MASK",
@@ -14819,7 +14856,7 @@
     },
     {
       "name": "EFFECTIVE_ADDRESS",
-      "text": "{#BASE}{#INDEX}{#DISPLACEMENT :sign}"
+      "text": "{AddressStart[#SHORT_ADDRESS]}{#BASE}{#INDEX}{#DISPLACEMENT :sign}{AddressEnd[#SHORT_ADDRESS]}"
     },
     {
       "name": "RIP_IF_USED",
@@ -14847,7 +14884,7 @@
     }
   ],
   "run": {
-    "setup": "// The names of the parts of each register\npart EAX = RAX.4 clear ; part AX = RAX.2 ; part AL = RAX.1 ; part AH = (RAX >> 8).1\npart ECX = RCX.4 clear ; part CX = RCX.2 ; part CL = RCX.1 ; part CH = (RCX >> 8).1\npart EDX = RDX.4 clear ; part DX = RDX.2 ; part DL = RDX.1 ; part DH = (RDX >> 8).1\npart EBX = RBX.4 clear ; part BX = RBX.2 ; part BL = RBX.1 ; part BH = (RBX >> 8).1\npart ESP = RSP.4 clear ; part SP = RSP.2 ; part SPL = RSP.1\npart EBP = RBP.4 clear ; part BP = RBP.2 ; part BPL = RBP.1\npart ESI = RSI.4 clear ; part SI = RSI.2 ; part SIL = RSI.1\npart EDI = RDI.4 clear ; part DI = RDI.2 ; part DIL = RDI.1\npart R8D = R8.4 clear ; part R8W = R8.2 ; part R8B = R8.1\npart R9D = R9.4 clear ; part R9W = R9.2 ; part R9B = R9.1\npart R10D = R10.4 clear ; part R10W = R10.2 ; part R10B = R10.1\npart R11D = R11.4 clear ; part R11W = R11.2 ; part R11B = R11.1\npart R12D = R12.4 clear ; part R12W = R12.2 ; part R12B = R12.1\npart R13D = R13.4 clear ; part R13W = R13.2 ; part R13B = R13.1\npart R14D = R14.4 clear ; part R14W = R14.2 ; part R14B = R14.1\npart R15D = R15.4 clear ; part R15W = R15.2 ; part R15B = R15.1\n// The file at its addresses, and each outside function at the place that leads to it\neach base_address : BASE = {*.le}\neach position_in_file : load {*.le}, {<+size_in_file>}, BASE + {<+section_address>}, {<+section_size>}\neach imported_function : [address({*.pos})] = address({*.pos})\neach function_imported_by_number : [address({*.pos})] = address({*.pos})\neach delayed_function : [address({*.pos})] = address({*.pos})\neach function_delayed_by_number : [address({*.pos})] = address({*.pos})\n// The stack, with 0 as the return address: the function that starts the run ends it\nRSP = 0x100000 ; push 0\nDF = 0 ; REP = 0\n// The data of the thread, read with GS, is placed at the address 0. It starts with its own address in 0x30\n[0x30] = 0\n// What the outside functions do. The last line is suggested for the next ones\nat ExitProcess : stop\nat RaiseFailFastException : stop\nat GetLastError : RAX = ? ; RCX = ? ; RDX = ? ; R8 = ? ; R9 = ? ; R10 = ? ; R11 = ? ; pop RIP ; stop when RIP == 0 ; go position(RIP)",
+    "setup": "// The names of the parts of each register\npart EAX = RAX.4 clear ; part AX = RAX.2 ; part AL = RAX.1 ; part AH = (RAX >> 8).1\npart ECX = RCX.4 clear ; part CX = RCX.2 ; part CL = RCX.1 ; part CH = (RCX >> 8).1\npart EDX = RDX.4 clear ; part DX = RDX.2 ; part DL = RDX.1 ; part DH = (RDX >> 8).1\npart EBX = RBX.4 clear ; part BX = RBX.2 ; part BL = RBX.1 ; part BH = (RBX >> 8).1\npart ESP = RSP.4 clear ; part SP = RSP.2 ; part SPL = RSP.1\npart EBP = RBP.4 clear ; part BP = RBP.2 ; part BPL = RBP.1\npart ESI = RSI.4 clear ; part SI = RSI.2 ; part SIL = RSI.1\npart EDI = RDI.4 clear ; part DI = RDI.2 ; part DIL = RDI.1\npart R8D = R8.4 clear ; part R8W = R8.2 ; part R8B = R8.1\npart R9D = R9.4 clear ; part R9W = R9.2 ; part R9B = R9.1\npart R10D = R10.4 clear ; part R10W = R10.2 ; part R10B = R10.1\npart R11D = R11.4 clear ; part R11W = R11.2 ; part R11B = R11.1\npart R12D = R12.4 clear ; part R12W = R12.2 ; part R12B = R12.1\npart R13D = R13.4 clear ; part R13W = R13.2 ; part R13B = R13.1\npart R14D = R14.4 clear ; part R14W = R14.2 ; part R14B = R14.1\npart R15D = R15.4 clear ; part R15W = R15.2 ; part R15B = R15.1\npart EIP = RIP.4 clear\n// The file at its addresses, and each outside function at the place that leads to it\neach base_address : BASE = {*.le}\neach position_in_file : load {*.le}, {<+size_in_file>}, BASE + {<+section_address>}, {<+section_size>}\neach imported_function : [address({*.pos})] = address({*.pos})\neach function_imported_by_number : [address({*.pos})] = address({*.pos})\neach delayed_function : [address({*.pos})] = address({*.pos})\neach function_delayed_by_number : [address({*.pos})] = address({*.pos})\n// The stack, with 0 as the return address: the function that starts the run ends it\nRSP = 0x100000 ; push 0\nDF = 0 ; REP = 0\n// The data of the thread, read with GS, is placed at the address 0. It starts with its own address in 0x30\n[0x30] = 0\n// What the outside functions do. The last line is suggested for the next ones\nat ExitProcess : stop\nat RaiseFailFastException : stop\nat GetLastError : RAX = ? ; RCX = ? ; RDX = ? ; R8 = ? ; R9 = ? ; R10 = ? ; R11 = ? ; pop RIP ; stop when RIP == 0 ; go position(RIP)",
     "top": "RSP",
     "word": 8
   }

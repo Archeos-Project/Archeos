@@ -746,3 +746,27 @@ test('floating-point numbers are rounded in the four ways', async () => {
           );
       }
 });
+
+test('addresses calculated on 32 bits', async () => {
+  const top = 0xffffffff00000000n;
+  for (const make of [en, fr]) {
+    // lea rax, [ecx+edx-8]: the upper halves do not count, and the sum is cut to 32 bits
+    let o = await run(make([0x67, 0x48, 0x8d, 0x44, 0x11, 0xf8]), `RCX = ${top + 0xfffffff0n} ; RDX = ${top + 0x40n}`);
+    assert.equal(o.get('RAX'), 0x28n);
+    // add eax, [ecx+4]
+    o = await run(make([0x67, 0x03, 0x41, 0x04]), `RCX = ${top + 0x5000n} ; RAX = 1 ; [0x5004].4 = 41`);
+    assert.equal(o.get('RAX'), 42n);
+    // movups xmm1, [edx]: the second half is read right after the first
+    o = await run(make([0x67, 0x0f, 0x10, 0x0a]), `RDX = ${top + 0x5000n} ; [0x5000] = 7 ; [0x5008] = 9`);
+    assert.deepEqual([o.get('XMM1'), o.get('XMM1H')], [7n, 9n]);
+    // jecxz only looks at ECX, jrcxz at RCX
+    assert.equal((await run(make([0x67, 0xe3, 0x01, 0x90, 0x90]), `RCX = ${top}`)).r.at, 4);
+    assert.equal((await run(make([0xe3, 0x01, 0x90, 0x90]), `RCX = ${top}`)).r.at, 2);
+    // cmovno rbx, r13: the whole register is copied
+    o = await run(make([0x49, 0x0f, 0x41, 0xdd]), 'OF = 0 ; RBX = 1 ; R13 = 0x1122334455667788');
+    assert.equal(o.get('RBX'), 0x1122334455667788n);
+    // The same without the prefix
+    o = await run(make([0x48, 0x8d, 0x44, 0x11, 0xf8]), 'RCX = 0x100000000 ; RDX = 0x40');
+    assert.equal(o.get('RAX'), 0x100000038n);
+  }
+});
