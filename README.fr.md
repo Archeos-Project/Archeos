@@ -11,7 +11,7 @@ Vous sélectionnez des symboles, vous les nommez, et Archeos les reconnaît part
 
 **Archeos ne connaît aucun format ni aucune instruction.** Il démarre vide et n'applique rien de lui-même : chaque règle est la vôtre.
 
-![Les couches de règles à gauche, les symboles marqués au centre, le détail de la sélection à droite](docs/images/symbols-fr.png)
+![Un fichier de 37 octets inconnus : une signature reçoit un nom, une règle trouve les quatre articles, et les champs deviennent un tableau](docs/images/demo-fr.gif)
 
 ## Fonctions
 
@@ -26,6 +26,24 @@ Vous sélectionnez des symboles, vous les nommez, et Archeos les reconnaît part
 - Des pré-réglages que l'on choisit de garder et de réutiliser, jamais imposés.
 - Enregistrement automatique, historique d'annulation, thèmes clair et sombre, français et anglais.
 - Le fichier étudié est lu, jamais exécuté. Rien ne quitte votre ordinateur.
+
+## En images
+
+**Les couches de règles** transforment les octets bruts en caractères que vous avez nommés. Ici, un programme Windows lu avec le pré-réglage facultatif.
+
+![Les couches de règles à gauche, les symboles marqués au centre, le détail de la sélection à droite](docs/images/symbols-fr.png)
+
+**La traduction** : le même fichier, lu comme un texte, avec ses sauts et ses appels.
+
+![Les instructions d’une fonction, avec des flèches pour ses sauts](docs/images/translation-fr.png)
+
+**Le graphe** d’une fonction, tracé d’après ce que les règles disent des sauts et des conditions.
+
+![Des blocs d’instructions reliés par des flèches, oui et non](docs/images/graph-fr.png)
+
+**L’exécution** suit les règles pas à pas, sur une mémoire simulée. Le fichier lui-même n’est jamais exécuté.
+
+![Les registres et la pile à côté de l’instruction en cours](docs/images/run-fr.png)
 
 ## Installation
 

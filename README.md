@@ -11,7 +11,7 @@ You select symbols, name them, and Archeos recognizes them everywhere else. The 
 
 **Archeos knows no format and no instruction.** It starts empty and applies nothing on its own: every rule is yours.
 
-![Layers of rules on the left, marked symbols in the middle, details of the selection on the right](docs/images/symbols-en.png)
+![A file of 37 unknown bytes: a signature is named, one rule finds the four records, and the fields become a table](docs/images/demo-en.gif)
 
 ## Features
 
@@ -26,6 +26,24 @@ You select symbols, name them, and Archeos recognizes them everywhere else. The 
 - Presets you choose to keep and reuse, never imposed.
 - Automatic saving, undo history, light and dark themes, English and French.
 - The studied file is read, never run. Nothing leaves your computer.
+
+## In pictures
+
+**Layers of rules** turn raw bytes into characters you named. Here, a Windows program read with the optional preset.
+
+![Layers of rules on the left, marked symbols in the middle, details of the selection on the right](docs/images/symbols-en.png)
+
+**The translation**: the same file, read as text, with its jumps and its calls.
+
+![Instructions of a function, with arrows for its jumps](docs/images/translation-en.png)
+
+**The graph** of a function, drawn from what the rules say about jumps and conditions.
+
+![Blocks of instructions linked by arrows, yes and no](docs/images/graph-en.png)
+
+**The run** follows the rules step by step on a simulated memory. The file itself is never run.
+
+![Registers and stack next to the current instruction](docs/images/run-en.png)
 
 ## Install
 
