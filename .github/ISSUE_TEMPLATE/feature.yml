@@ -1,0 +1,16 @@
+name: Idea
+description: Something Archeos could do
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: "What are you trying to read or do?"
+      description: "The need matters more than the solution. English or French."
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: "What would help?"
+      description: "Archeos itself never learns a format; that belongs in rules and presets."

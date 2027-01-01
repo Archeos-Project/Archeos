@@ -1,0 +1,32 @@
+name: Bug
+description: Something does not work as expected
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: "What happens?"
+      description: "What you did, what you saw, and what you expected. English or French."
+    validations:
+      required: true
+  - type: textarea
+    id: rules
+    attributes:
+      label: "Rules involved"
+      description: "The pattern, condition or translation of the rule, or an exported .archeos.json file. Do not attach a file you may not share."
+      render: "text"
+  - type: input
+    id: version
+    attributes:
+      label: "Version"
+      description: "Shown at the bottom of Settings."
+      placeholder: "2.8.1"
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: "Where"
+      options: ["Windows application", "Archeos.html in a browser"]
+    validations:
+      required: true

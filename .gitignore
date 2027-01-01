@@ -1,0 +1,22 @@
+# Secrets
+.env
+.env.*
+*.pem
+*.key
+id_rsa*
+.claude/settings.local.json
+
+# Personal instructions for Claude
+CLAUDE.local.md
+
+# Packages, built application and logs
+node_modules/
+release/
+*.log
+
+# Studied files
+*.exe
+*.dll
+
+# Single page, made by npm run build
+/Archeos.html

@@ -1,0 +1,47 @@
+# A tag such as v1.0.1 prepares a draft release, to review and publish by hand. Started by hand, it only builds and tests
+name: Release
+on:
+  push: { tags: ['v*'] }
+  workflow_dispatch:
+permissions: { contents: write }
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - if: github.ref_type == 'tag'
+        name: Check that the tag is the version of the project
+        run: test "$GITHUB_REF_NAME" = "v$(node -p "require('./package.json').version")"
+      - run: npm run format:check
+      - run: npm run lint
+      - run: npm test
+      - run: npm run electron:install
+      - run: npm run test:ui
+      - run: npm run build
+      - run: npm run dist -- --installer
+      - name: Test the application of the archive
+        run: |
+          7z x -y -oportable release/installer/*.zip > /dev/null
+          ARCHEOS_APP="$(cygpath -w "$PWD/portable/Archeos.exe")" npm run test:ui
+      - name: Install, then test the installed application
+        shell: pwsh
+        run: |
+          $setup = Get-Item release/installer/*-setup.exe
+          Start-Process $setup -ArgumentList '/S', "/D=$env:RUNNER_TEMP\installed" -Wait
+          $env:ARCHEOS_APP = "$env:RUNNER_TEMP\installed\Archeos.exe"
+          if (!(Test-Path $env:ARCHEOS_APP)) { throw 'The installer did not install the application' }
+          npm run test:ui
+      - if: github.ref_type == 'tag'
+        name: Prepare the draft release
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          mkdir out
+          cp Archeos.html release/installer/*-setup.exe release/installer/*.zip out/
+          cd out
+          sha256sum * > SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft --verify-tag --generate-notes --title "Archeos ${GITHUB_REF_NAME#v}" *

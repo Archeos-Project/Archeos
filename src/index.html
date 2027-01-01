@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; worker-src 'self'; connect-src 'none'">
+<title>Archeos</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Archeos</h1>
+  <button id="projects">Projects</button>
+  <input id="project-name" aria-label="Project name" spellcheck="false" hidden>
+  <p id="saved" role="status"></p>
+  <nav>
+    <button id="undo" class="icon" disabled title="Undo (Ctrl+Z)" aria-label="Undo"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3 2.5 6.5 6 10M3 6.5h6.5a4 4 0 0 1 0 8H7"/></svg></button>
+    <button id="redo" class="icon" disabled title="Redo (Ctrl+Y)" aria-label="Redo"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m10 3 3.5 3.5L10 10M13 6.5H6.5a4 4 0 0 0 0 8H9"/></svg></button>
+    <button id="palette-open" title="Ctrl+K">Go to…</button>
+    <button class="drop" data-menu="rules-menu" aria-haspopup="true" aria-expanded="false">Rules<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6.5 4 4 4-4"/></svg></button>
+    <button id="import">Import a file</button>
+    <button id="settings-open">Settings</button>
+  </nav>
+</header>
+<div id="rules-menu" class="menu" popover>
+  <button id="presets-open">Presets<span>Your rules kept for other files</span></button>
+  <button id="open-project">Open rules<span>Replaces the project's rules with those of a file</span></button>
+  <button id="save-project">Export the rules<span>To a file you can keep or share</span></button>
+</div>
+<div id="view-menu" class="menu" popover>
+  <label class="check"><input type="checkbox" id="show-content"> Show what characters contain</label>
+  <label class="check" id="chars-label"><input type="checkbox" id="show-chars"> Show bytes as characters</label>
+</div>
+<main>
+  <section id="left" aria-label="Layers">
+    <div id="left-bar"><input id="rule-filter" type="search" placeholder="Filter rules" aria-label="Filter rules by name or pattern" spellcheck="false" autocomplete="off">
+      <div id="tags" role="group" aria-label="Tags" hidden></div>
+      <div id="batch" hidden></div></div>
+    <div id="layers"></div>
+    <div class="split" data-split="left" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Width of the rules column"></div>
+  </section>
+  <section id="core" aria-label="Core sample: how marked characters are spread through the file">
+    <canvas title="The file from top to bottom, one column per layer. Click to go there."></canvas>
+    <div id="lens"></div>
+  </section>
+  <section id="center" aria-label="Content of the layer">
+    <div id="toolbar">
+      <div class="seg" role="group" aria-label="Displayed view">
+        <button data-mode="symbols" aria-pressed="true">Symbols</button>
+        <button data-mode="output" aria-pressed="false">Translation</button>
+        <button data-mode="graph" aria-pressed="false">Graph</button>
+        <button data-mode="table" aria-pressed="false">Data</button>
+      </div>
+      <div class="seg" role="group" aria-label="Navigation">
+        <button id="back" class="icon" disabled title="Back (Alt+←)" aria-label="Back"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9.5 3 4.5 8l5 5"/></svg></button>
+        <button id="forward" class="icon" disabled title="Forward (Alt+→)" aria-label="Forward"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6.5 3 5 5-5 5"/></svg></button>
+      </div>
+      <input id="search" class="mono" placeholder="Search" aria-label="Search for a pattern in this layer" spellcheck="false" autocomplete="off">
+      <input id="goto" class="mono" placeholder="Position" title="Position, in hexadecimal" aria-label="Go to a position, in hexadecimal" spellcheck="false" autocomplete="off">
+      <button class="drop" data-menu="view-menu" aria-haspopup="true" aria-expanded="false">View<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6.5 4 4 4-4"/></svg></button>
+      <button id="study-open" aria-pressed="false" title="Count, find what repeats, compare: for symbols whose meaning is unknown">Study</button>
+      <button id="bench-open" aria-pressed="false" title="Stack, registers and calculator, filled in by hand">Memory</button>
+      <button id="run-open" aria-pressed="false" title="Follow the actions of the rules step by step, on a simulated memory">Run</button>
+    </div>
+    <div id="hits" hidden></div>
+    <div id="stream" tabindex="0" aria-label="Symbols. Arrow keys to move, Shift to extend, Enter to mark."><div id="spacer"><div id="lines"></div></div></div>
+    <div id="output" hidden></div>
+    <div id="graph" hidden>
+      <div id="graph-bar"></div>
+      <div id="graph-area" tabindex="0" role="group" aria-label="Graph. Arrow keys to go from one symbol or block to another, Shift to scroll, Tab to move between links."><div id="graph-note" role="status"></div><div id="graph-size"><div id="graph-world"></div></div></div>
+    </div>
+    <div id="table" hidden></div>
+    <div id="lesson" role="region" aria-label="Lesson" hidden></div>
+    <div id="status" role="status"></div>
+    <div class="split" data-split="right" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Width of the right column"></div>
+  </section>
+  <section id="side" aria-label="Selection and rule"></section>
+  <section id="bench" aria-label="Memory" hidden>
+    <div class="head"><h2>Memory</h2><button id="bench-close" class="quiet">Close</button></div>
+    <div class="settings"><label>Top of the stack <input id="bench-top" class="mono" spellcheck="false" autocomplete="off"></label>
+      <label>Slot of <select id="bench-word"><option value="8">8 bytes</option><option value="4">4 bytes</option><option value="2">2 bytes</option></select></label></div>
+    <input id="bench-line" class="mono" placeholder="An action or a calculation, then Enter" aria-label="Action or calculation" spellcheck="false" autocomplete="off">
+    <p id="bench-result" class="mono" role="status"></p>
+    <div class="row" id="bench-acts"></div>
+    <div class="steps"><button data-step="-1" title="Previous step">◀</button><span></span><button data-step="1" title="Next step">▶</button></div>
+    <textarea id="bench-text" class="mono" wrap="off" rows="7" aria-label="Steps, one per line" spellcheck="false" autocomplete="off"></textarea>
+    <p id="bench-error" class="error"></p>
+    <div id="bench-cells"></div>
+    <div id="bench-stack"></div>
+  </section>
+  <section id="run" aria-label="Run" hidden>
+    <div class="head"><h2>Run</h2><button id="run-close" class="quiet">Close</button></div>
+    <div class="row" id="run-bar"></div>
+    <div id="run-state" role="status"></div>
+    <div id="run-stops"></div>
+    <input id="run-line" class="mono" placeholder="Change a value: A = 5, then Enter" aria-label="Change a value by hand" spellcheck="false" autocomplete="off">
+    <p id="run-error" class="error" role="alert"></p>
+    <div id="run-watches"></div>
+    <input id="run-watch" class="mono" placeholder="Watch a value: A + 2, then Enter" aria-label="Calculation to watch" spellcheck="false" autocomplete="off">
+    <div id="run-cells"></div>
+    <div id="run-stack"></div>
+    <div id="run-other"></div>
+    <details><summary>Before the start</summary>
+      <p class="soft">What memory holds when a run begins: starting values, and parts of registers. Kept with the rules.</p>
+      <div class="settings"><label>Top of the stack <input id="run-top" class="mono" spellcheck="false" autocomplete="off"></label>
+        <label>Slot of <select id="run-word"><option value="8">8 bytes</option><option value="4">4 bytes</option><option value="2">2 bytes</option></select></label></div>
+      <textarea id="run-setup" class="mono" wrap="off" rows="6" aria-label="Before the start, one order per line" spellcheck="false" autocomplete="off"></textarea>
+      <div id="run-help"></div></details>
+  </section>
+</main>
+<section id="home" aria-label="Projects" hidden></section>
+<dialog id="import-dialog">
+  <form method="dialog">
+    <h2>How should this file be read?</h2>
+    <p id="import-name"></p>
+    <label class="check"><input type="radio" name="mode" value="bytes" checked> As bytes (256 possible symbols)</label>
+    <label class="check"><input type="radio" name="mode" value="text"> As characters, decoded as
+      <select id="encoding" aria-label="Encoding"><option value="utf-8">UTF-8</option><option value="utf-16le">UTF-16 LE</option><option value="windows-1252">Windows-1252</option></select></label>
+    <label id="start-label">Starting rules <select id="start-rules"></select></label>
+    <div class="row end"><button value="cancel" formnovalidate>Close</button><button value="ok" class="primary">Create project</button></div>
+  </form>
+</dialog>
+<dialog id="tag-dialog" aria-labelledby="tag-title">
+  <form method="dialog">
+    <h2 id="tag-title"></h2>
+    <label class="stack">Tags, separated by commas <input id="tag-input" maxlength="400" list="tag-list" spellcheck="false" autocomplete="off"></label>
+    <datalist id="tag-list"></datalist>
+    <div class="row end"><button type="button" id="tag-close">Close</button><button type="button" id="tag-drop">Remove</button><button id="tag-add" class="primary">Add</button></div>
+  </form>
+</dialog>
+<dialog id="local-dialog" aria-labelledby="local-title">
+  <form method="dialog">
+    <h2 id="local-title">Name in this function</h2>
+    <p id="local-where"></p>
+    <label class="stack">Text of the translation <input id="local-text" class="mono" maxlength="100" spellcheck="false" autocomplete="off"></label>
+    <label class="stack">Shown as <input id="local-name" class="mono" maxlength="100" spellcheck="false" autocomplete="off"></label>
+    <p class="soft">Only the display changes, and only in this function. An empty name gives the text back.</p>
+    <div class="row end"><button type="button" id="local-close">Close</button><button class="primary">Save</button></div>
+  </form>
+</dialog>
+<dialog id="remove-dialog">
+  <form method="dialog">
+    <h2>Delete this project?</h2>
+    <p id="remove-name"></p>
+    <div class="row end"><button value="cancel">Keep</button><button value="ok" class="primary">Delete</button></div>
+  </form>
+</dialog>
+<dialog id="presets" aria-labelledby="presets-title">
+  <h2 id="presets-title">Presets</h2>
+  <p>Rules you keep to use again on other files. Archeos offers none of its own and never applies any without you.</p>
+  <ul id="presets-list"></ul>
+  <form id="presets-save"><label for="preset-name">Keep the rules of the open project under the name</label>
+    <div class="row"><input id="preset-name" maxlength="80" spellcheck="false" autocomplete="off"><button class="primary">Keep</button></div></form>
+  <div class="row end"><button id="preset-add">Add from a file</button><button id="presets-close">Close</button></div>
+</dialog>
+<dialog id="compare" aria-labelledby="compare-title">
+  <h2 id="compare-title"></h2>
+  <p id="compare-sum"></p>
+  <div id="compare-list"></div>
+  <div class="row end"><button id="compare-close">Close</button><button id="compare-take" class="primary"></button></div>
+</dialog>
+<dialog id="settings" aria-labelledby="settings-title">
+  <h2 id="settings-title">Settings</h2>
+  <div class="pairs">
+    <label for="set-lang">Language</label><select id="set-lang"></select>
+    <label for="set-theme">Appearance</label><select id="set-theme"><option value="">Same as system</option><option value="light">Light</option><option value="dark">Dark</option></select>
+  </div>
+  <h3>Shortcuts</h3>
+  <dl id="keys"></dl>
+  <h3>About</h3>
+  <p>Archeos <span id="version"></span>, free software under the MIT license. Studied files are read, never run, and nothing leaves this computer.</p>
+  <div class="row end"><button id="open-folder" hidden>Open the projects folder</button><button id="settings-close" class="primary">Close</button></div>
+</dialog>
+<input type="file" id="preset-input" accept=".json" hidden>
+<dialog id="palette" aria-label="Go to a rule, a layer, a position or an action">
+  <input id="palette-input" placeholder="Rule, layer, hexadecimal position or action" spellcheck="false" autocomplete="off" role="combobox" aria-expanded="true" aria-controls="palette-list">
+  <ul id="palette-list" role="listbox" aria-label="Suggestions"></ul>
+</dialog>
+<ul id="complete" role="listbox" aria-label="Suggestions" hidden></ul>
+<div id="peek" role="tooltip" hidden></div>
+<input type="file" id="file-input" hidden>
+<input type="file" id="rival-input" hidden>
+<input type="file" id="project-input" accept=".json" hidden>
+<div id="toast" role="status" popover="manual"></div>
+<script src="i18n.js"></script>
+<script src="locales/fr.js"></script>
+<script src="engine.js"></script>
+<script src="forms.js"></script>
+<script src="compare.js"></script>
+<script src="arrows.js"></script>
+<script src="memory.js"></script>
+<script src="notes.js"></script>
+<script src="locals.js"></script>
+<script src="storage.js"></script>
+<script src="records.js"></script>
+<script src="page/state.js"></script>
+<script src="page/symbols.js"></script>
+<script src="page/chart.js"></script>
+<script src="page/places.js"></script>
+<script src="page/render.js"></script>
+<script src="page/layers.js"></script>
+<script src="page/search.js"></script>
+<script src="page/translation.js"></script>
+<script src="page/panel.js"></script>
+<script src="page/study.js"></script>
+<script src="page/unread.js"></script>
+<script src="page/rival.js"></script>
+<script src="page/table.js"></script>
+<script src="page/lesson.js"></script>
+<script src="page/memory.js"></script>
+<script src="page/run.js"></script>
+<script src="page/editor.js"></script>
+<script src="page/tables.js"></script>
+<script src="page/completion.js"></script>
+<script src="page/palette.js"></script>
+<script src="page/projects.js"></script>
+<script src="page/presets.js"></script>
+<script src="page/events.js"></script>
+<script src="page/settings.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

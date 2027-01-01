@@ -1,0 +1,6 @@
+# Only the code is laid out by Prettier
+*.md
+*.yml
+*.json
+*.html
+release/
